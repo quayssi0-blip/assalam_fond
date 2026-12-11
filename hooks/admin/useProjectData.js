@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { PROJECT_IMAGES_BUCKET } from "@/utils/mediaImages";
 import { generateSlug } from "@/utils/slugGenerator";
 import { createClient } from "@/utils/supabase/client";
 
@@ -129,6 +130,9 @@ export function useProjectData() {
                 title: row.title || "",
                 excerpt: row.excerpt || "",
                 people_helped: row.people_helped || "",
+                location: row.location || "",
+                categories: Array.isArray(row.categories) ? row.categories : [],
+                goals: Array.isArray(row.goals) ? row.goals : [],
                 content: Array.isArray(row.content) ? row.content : [],
                 slug: row.slug || "",
                 metadata: row.metadata || {},
@@ -143,6 +147,11 @@ export function useProjectData() {
             title: project.title || "",
             excerpt: project.excerpt || "",
             people_helped: project.people_helped || "",
+            location: project.location || "",
+            categories: Array.isArray(project.categories)
+              ? project.categories
+              : [],
+            goals: Array.isArray(project.goals) ? project.goals : [],
             content: Array.isArray(project.content) ? project.content : [],
             slug: project.slug || "",
             metadata: {},
@@ -186,6 +195,11 @@ export function useProjectData() {
                 title: project.title || "",
                 excerpt: project.excerpt || "",
                 people_helped: project.people_helped || "",
+                location: project.location || "",
+                categories: Array.isArray(project.categories)
+                  ? project.categories
+                  : [],
+                goals: Array.isArray(project.goals) ? project.goals : [],
                 content: Array.isArray(project.content) ? project.content : [],
                 slug: project.slug || "",
                 metadata: {},
@@ -194,6 +208,9 @@ export function useProjectData() {
                 title: "",
                 excerpt: "",
                 people_helped: "",
+                location: "",
+                categories: [],
+                goals: [],
                 content: [],
                 slug: "",
                 metadata: {},
@@ -202,6 +219,9 @@ export function useProjectData() {
                 title: "",
                 excerpt: "",
                 people_helped: "",
+                location: "",
+                categories: [],
+                goals: [],
                 content: [],
                 slug: "",
                 metadata: {},
@@ -227,6 +247,9 @@ export function useProjectData() {
               title: "",
               excerpt: "",
               people_helped: "",
+              location: "",
+              categories: [],
+              goals: [],
               content: [],
               slug: "",
               metadata: {},
@@ -314,196 +337,195 @@ export function useProjectData() {
     return errors;
   }, []);
 
-  const handleProjectSubmit = useCallback(
-    async (e, formData, editingLanguage = "fr") => {
-      e.preventDefault();
+  const handleProjectSubmit = async (e, formData, editingLanguage = "fr") => {
+    e.preventDefault();
 
-      // Build a canonical payload for validation and projects table (use French as canonical)
-      const canonical = {
-        ...formData,
-        title: formData.translations?.fr?.title || "",
-        excerpt: formData.translations?.fr?.excerpt || "",
-        content: formData.translations?.fr?.content || [],
-        people_helped: formData.translations?.fr?.people_helped || "",
+    // Build a canonical payload for validation and projects table (use French as canonical)
+    const canonical = {
+      ...formData,
+      title: formData.translations?.fr?.title || "",
+      excerpt: formData.translations?.fr?.excerpt || "",
+      content: formData.translations?.fr?.content || [],
+      people_helped: formData.translations?.fr?.people_helped || "",
+      location: formData.translations?.fr?.location || formData.location || "",
+      categories:
+        formData.translations?.fr?.categories || formData.categories || [],
+      goals: formData.translations?.fr?.goals || formData.goals || [],
+    };
+
+    // Client-side validation (on canonical French data)
+    const validationErrors = validateProjectForm(canonical);
+    if (Object.keys(validationErrors).length > 0) {
+      setProjectValidationErrors(validationErrors);
+      toast.error("Please fix the validation errors before submitting.");
+      return;
+    }
+
+    try {
+      // Ensure arrays are properly formatted before submission
+      const sharedData = {
+        categories: Array.isArray(formData.categories)
+          ? formData.categories
+          : [],
+        goals: Array.isArray(formData.goals) ? formData.goals : [],
+        image: formData.image || "",
+        status: formData.status || "draft",
+        start_date: formData.start_date || "",
+        location: formData.location || "",
       };
 
-      // Client-side validation (on canonical French data)
-      const validationErrors = validateProjectForm(canonical);
-      if (Object.keys(validationErrors).length > 0) {
-        setProjectValidationErrors(validationErrors);
-        toast.error("Please fix the validation errors before submitting.");
-        return;
+      // Auto-generate slug if not provided (use existing slug or generate from French title)
+      let slug = formData.slug;
+      if (!slug) {
+        const base = (formData.translations?.fr?.title || "").toLowerCase();
+        slug = base.replace(/\s+/g, "-") || generateSlug(canonical.title, []);
       }
 
-      try {
-        // Ensure arrays are properly formatted before submission
-        const sharedData = {
-          categories: Array.isArray(formData.categories)
-            ? formData.categories
-            : [],
-          goals: Array.isArray(formData.goals) ? formData.goals : [],
-          image: formData.image || "",
-          status: formData.status || "draft",
-          start_date: formData.start_date || "",
-          location: formData.location || "",
-        };
-
-        // Auto-generate slug if not provided (use existing slug or generate from French title)
-        let slug = formData.slug;
-        if (!slug) {
-          const base = (formData.translations?.fr?.title || "").toLowerCase();
-          slug = base.replace(/\s+/g, "-") || generateSlug(canonical.title, []);
-        }
-
-        // If updating an existing project
-        let projectId = currentProject?.id || null;
-        if (currentProject) {
-          // If editing French, update projects table canonical fields
-          if (editingLanguage === "fr") {
-            const updatePayload = {
-              ...sharedData,
-              title: canonical.title,
-              excerpt: canonical.excerpt,
-              content: canonical.content,
-              people_helped: canonical.people_helped,
-              slug,
-              updated_at: new Date().toISOString(),
-            };
-
-            const response = await fetch(`/api/projects/${projectId}`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(updatePayload),
-            });
-
-            if (!response.ok) {
-              const errorData = await response.json();
-              throw new Error(errorData.error || "Failed to update project");
-            }
-          }
-        } else {
-          // Creating new project: always create canonical projects row using French data
-          const createPayload = {
+      // If updating an existing project
+      let projectId = currentProject?.id || null;
+      if (currentProject) {
+        // If editing French, update projects table canonical fields
+        if (editingLanguage === "fr") {
+          const updatePayload = {
             ...sharedData,
             title: canonical.title,
             excerpt: canonical.excerpt,
             content: canonical.content,
             people_helped: canonical.people_helped,
             slug,
-            status: sharedData.status || "draft",
-            created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           };
 
-          const response = await fetch("/api/projects", {
-            method: "POST",
+          const response = await fetch(`/api/projects/${projectId}`, {
+            method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(createPayload),
+            body: JSON.stringify(updatePayload),
           });
 
           if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.error || "Failed to create project");
-          }
-
-          const respJson = await response.json();
-          projectId =
-            respJson?.data?.id ||
-            (Array.isArray(respJson?.data) ? respJson.data[0]?.id : null);
-        }
-
-        // Upsert translations for English and Arabic only (French stays in projects table)
-        const translationLanguages = ["en", "ar"];
-        for (const lang of translationLanguages) {
-          // Only save translation if there's actual content for this language
-          const hasContent =
-            formData.translations?.[lang]?.title?.trim() ||
-            formData.translations?.[lang]?.excerpt?.trim() ||
-            (formData.translations?.[lang]?.content &&
-              formData.translations[lang].content.length > 0);
-
-          if (hasContent) {
-            const translationPayload = {
-              project_id: projectId,
-              lang,
-              title: formData.translations?.[lang]?.title || null,
-              excerpt: formData.translations?.[lang]?.excerpt || null,
-              people_helped:
-                formData.translations?.[lang]?.people_helped || null,
-              content: formData.translations?.[lang]?.content || null,
-              slug: `${slug}-${lang}`, // All translations get suffixed slugs
-              metadata: {},
-            };
-
-            // Use translations API
-            const transResp = await fetch("/api/project-translations", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(translationPayload),
-            });
-
-            if (!transResp.ok) {
-              console.log(
-                `Translation save failed for ${lang}, status:`,
-                transResp.status,
-              );
-              const errorText = await transResp.text();
-              console.log(`Error response text:`, errorText);
-              let errorData;
-              try {
-                errorData = JSON.parse(errorText);
-              } catch (_e) {
-                errorData = {};
-              }
-              console.error(`Failed to save ${lang} translation:`, errorData);
-              // Continue with other languages even if one fails
-            }
+            throw new Error(errorData.error || "Failed to update project");
           }
         }
+      } else {
+        // Creating new project: always create canonical projects row using French data
+        const createPayload = {
+          ...sharedData,
+          title: canonical.title,
+          excerpt: canonical.excerpt,
+          content: canonical.content,
+          people_helped: canonical.people_helped,
+          slug,
+          status: sharedData.status || "draft",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
 
-        // Synchronize gallery images after project is created/updated
-        if (formData.gallery_images && formData.gallery_images.length > 0) {
-          try {
-            const galleryResult = await synchronizeGalleryImages(
-              projectId,
-              formData.gallery_images,
-            );
-            if (galleryResult) {
-              const { updated, created, deleted } = galleryResult;
-              console.log(
-                `Gallery sync completed: ${updated} updated, ${created} created, ${deleted} deleted`,
-              );
-            }
-          } catch (galleryError) {
-            console.error("Gallery synchronization failed:", galleryError);
-            // Don't fail the entire operation, but log the error
-            toast.error(
-              "Project saved but gallery synchronization failed. Please try updating the gallery separately.",
+        const response = await fetch("/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(createPayload),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || "Failed to create project");
+        }
+
+        const respJson = await response.json();
+        projectId =
+          respJson?.data?.id ||
+          (Array.isArray(respJson?.data) ? respJson.data[0]?.id : null);
+      }
+
+      // Upsert translations for English and Arabic only (French stays in projects table)
+      const translationLanguages = ["en", "ar"];
+      for (const lang of translationLanguages) {
+        // Only save translation if there's actual content for this language
+        const hasContent =
+          formData.translations?.[lang]?.title?.trim() ||
+          formData.translations?.[lang]?.excerpt?.trim() ||
+          formData.translations?.[lang]?.location?.trim() ||
+          formData.translations?.[lang]?.categories?.length > 0 ||
+          formData.translations?.[lang]?.goals?.length > 0 ||
+          (formData.translations?.[lang]?.content &&
+            formData.translations[lang].content.length > 0);
+
+        if (hasContent) {
+          const translationPayload = {
+            project_id: projectId,
+            lang,
+            title: formData.translations?.[lang]?.title || null,
+            excerpt: formData.translations?.[lang]?.excerpt || null,
+            people_helped: formData.translations?.[lang]?.people_helped || null,
+            location: formData.translations?.[lang]?.location || null,
+            categories: formData.translations?.[lang]?.categories || [],
+            goals: formData.translations?.[lang]?.goals || [],
+            content: formData.translations?.[lang]?.content || null,
+            slug: `${slug}-${lang}`, // All translations get suffixed slugs
+            metadata: {},
+          };
+
+          // Use translations API
+          const transResp = await fetch("/api/project-translations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(translationPayload),
+          });
+
+          if (!transResp.ok) {
+            const errorData = await transResp.json();
+            throw new Error(
+              errorData.error || `Failed to save ${lang} translation`,
             );
           }
         }
+      }
 
+      // Synchronize gallery images after project is created/updated
+      let gallerySyncFailed = false;
+      if (formData.gallery_images && formData.gallery_images.length > 0) {
+        try {
+          const galleryResult = await synchronizeGalleryImages(
+            projectId,
+            formData.gallery_images,
+          );
+          if (galleryResult) {
+            const { updated, created, deleted, failed } = galleryResult;
+            console.log(
+              `Gallery sync completed: ${updated} updated, ${created} created, ${deleted} deleted, ${failed} failed`,
+            );
+            if (failed > 0) {
+              gallerySyncFailed = true;
+              toast.error(
+                `Project saved, but ${failed} gallery image(s) could not be synchronized.`,
+              );
+            }
+          }
+        } catch (galleryError) {
+          gallerySyncFailed = true;
+          console.error("Gallery synchronization failed:", galleryError);
+          toast.error(
+            "Project saved but gallery synchronization failed. Please try updating the gallery separately.",
+          );
+        }
+      }
+
+      if (!gallerySyncFailed) {
         toast.success(
           currentProject
             ? "Project updated successfully!"
             : "Project created successfully!",
         );
-        fetchProjects(); // Refresh the list
-        closeProjectForm();
-        setProjectValidationErrors({}); // Clear validation errors
-      } catch (error) {
-        toast.error(`Failed to save project: ${error.message}`);
-        throw error;
       }
-    },
-    [
-      currentProject,
-      fetchProjects,
-      closeProjectForm,
-      validateProjectForm,
-      synchronizeGalleryImages,
-    ],
-  );
+      fetchProjects(); // Refresh the list
+      closeProjectForm();
+      setProjectValidationErrors({}); // Clear validation errors
+    } catch (error) {
+      toast.error(`Failed to save project: ${error.message}`);
+      throw error;
+    }
+  };
 
   const handleDeleteProject = useCallback(
     async (id) => {
@@ -568,6 +590,7 @@ export function useProjectData() {
       let totalUpdated = 0;
       let totalCreated = 0;
       let totalDeleted = 0;
+      let totalFailed = 0;
 
       for (const batch of batches) {
         // Process batch in parallel
@@ -577,14 +600,13 @@ export function useProjectData() {
               if (image.action === "create") {
                 // Upload new file and create database record
                 if (!image.file) {
-                  console.error("Missing file for create action:", image);
-                  return;
+                  throw new Error("Missing file for gallery image upload.");
                 }
 
                 // Upload image via server-side API for WebP conversion
                 const formData = new FormData();
                 formData.append("file", image.file);
-                formData.append("bucket", "projects");
+                formData.append("bucket", PROJECT_IMAGES_BUCKET);
 
                 const uploadPromise = fetch("/api/upload/project-image", {
                   method: "POST",
@@ -595,17 +617,18 @@ export function useProjectData() {
                     throw new Error(errorData.error || "Upload failed");
                   }
                   const result = await response.json();
-                  return result.url;
+                  return result;
                 });
 
                 const timeoutPromise = new Promise((_, reject) =>
                   setTimeout(() => reject(new Error("Upload timeout")), 30000),
                 );
 
-                const publicUrl = await Promise.race([
+                const uploadResult = await Promise.race([
                   uploadPromise,
                   timeoutPromise,
                 ]);
+                const publicUrl = uploadResult.url;
 
                 // Create database record with timeout
                 const createPromise = fetch("/api/project-images", {
@@ -629,17 +652,26 @@ export function useProjectData() {
 
                 if (!createResponse.ok) {
                   // Clean up uploaded file if database insert fails
-                  await supabase.storage.from("projects").remove([filePath]);
-                  console.error("Failed to create gallery image record");
-                  return;
+                  const cleanupPath = `${PROJECT_IMAGES_BUCKET}/${uploadResult.filename}`;
+                  const { error: cleanupError } = await supabase.storage
+                    .from(PROJECT_IMAGES_BUCKET)
+                    .remove([cleanupPath]);
+                  if (cleanupError) {
+                    console.error(
+                      "Failed to clean up uploaded gallery image:",
+                      cleanupError,
+                    );
+                  }
+                  throw new Error(
+                    `Failed to create gallery image record: ${await createResponse.text()}`,
+                  );
                 }
 
                 totalCreated++;
               } else if (image.action === "keep") {
                 // Update existing record (caption changes only)
                 if (!image.id) {
-                  console.error("Missing ID for keep action:", image);
-                  return;
+                  throw new Error("Missing ID for gallery image update.");
                 }
 
                 // Update with timeout protection
@@ -661,20 +693,16 @@ export function useProjectData() {
                 ]);
 
                 if (!updateResponse.ok) {
-                  console.error(
-                    "Failed to update gallery image:",
-                    image.id,
-                    await updateResponse.text(),
+                  throw new Error(
+                    `Failed to update gallery image ${image.id}: ${await updateResponse.text()}`,
                   );
-                  return;
                 }
 
                 totalUpdated++;
               } else if (image.action === "delete") {
                 // Delete existing record and file
                 if (!image.id) {
-                  console.error("Missing ID for delete action:", image);
-                  return;
+                  throw new Error("Missing ID for gallery image deletion.");
                 }
 
                 // Get image details first with timeout
@@ -689,11 +717,9 @@ export function useProjectData() {
                 ]);
 
                 if (!getResponse.ok) {
-                  console.error(
-                    "Failed to get image details for deletion:",
-                    image.id,
+                  throw new Error(
+                    `Failed to get gallery image ${image.id} for deletion.`,
                   );
-                  return;
                 }
 
                 const imageData = await getResponse.json();
@@ -713,25 +739,28 @@ export function useProjectData() {
                 ]);
 
                 if (!deleteResponse.ok) {
-                  console.error(
-                    "Failed to delete gallery image record:",
-                    image.id,
+                  throw new Error(
+                    `Failed to delete gallery image record ${image.id}.`,
                   );
-                  return;
                 }
 
                 // Delete file from storage
                 if (imageData.image_url) {
                   try {
                     // Extract file path from Supabase URL
-                    const urlParts = imageData.image_url.split(
-                      "/storage/v1/object/public/projects/",
-                    );
-                    if (urlParts.length === 2) {
-                      const filePath = urlParts[1];
-                      await supabase.storage
-                        .from("projects")
+                    const publicPath = imageData.image_url.split(
+                      "/storage/v1/object/public/",
+                    )[1];
+                    if (publicPath) {
+                      const [bucketName, ...filePathParts] =
+                        publicPath.split("/");
+                      const filePath = decodeURIComponent(
+                        filePathParts.join("/"),
+                      );
+                      const { error: storageError } = await supabase.storage
+                        .from(bucketName)
                         .remove([filePath]);
+                      if (storageError) throw storageError;
                     }
                   } catch (storageError) {
                     console.warn(
@@ -752,8 +781,8 @@ export function useProjectData() {
                 );
               }
             } catch (error) {
+              totalFailed++;
               console.error("Error processing gallery image:", image, error);
-              // Continue processing other images rather than failing completely
             }
           }),
         );
@@ -763,6 +792,7 @@ export function useProjectData() {
         updated: totalUpdated,
         created: totalCreated,
         deleted: totalDeleted,
+        failed: totalFailed,
       };
     },
     [chunkArray],

@@ -6,10 +6,17 @@ CREATE TABLE IF NOT EXISTS public.blogs_translation (
     title TEXT,
     excerpt TEXT,
     content TEXT,
+    content_blocks JSONB,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
     UNIQUE(blog_id, lang)
 );
+
+ALTER TABLE public.blog_comments
+    ADD COLUMN IF NOT EXISTS parent_id UUID
+    REFERENCES public.blog_comments(id) ON DELETE CASCADE;
+
+NOTIFY pgrst, 'reload schema';
 
 -- Create indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_blogs_translation_blog_id ON public.blogs_translation(blog_id);
@@ -18,9 +25,24 @@ CREATE INDEX IF NOT EXISTS idx_blogs_translation_lang ON public.blogs_translatio
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.blogs_translation ENABLE ROW LEVEL SECURITY;
 
--- Create policies for authenticated users (admins)
-CREATE POLICY "Allow authenticated users to manage blog translations" ON public.blogs_translation
-    FOR ALL USING (auth.role() = 'authenticated');
+-- Create a policy for authenticated users (admins) only if it does not exist
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'blogs_translation'
+          AND policyname = 'Authenticated users manage blog translations'
+    ) THEN
+        CREATE POLICY "Authenticated users manage blog translations"
+            ON public.blogs_translation
+            FOR ALL TO authenticated
+            USING (true)
+            WITH CHECK (true);
+    END IF;
+END
+$$;
 
 -- Create updated_at trigger
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -30,6 +52,9 @@ BEGIN
     RETURN NEW;
 END;
 $$ language 'plpgsql';
+
+DROP TRIGGER IF EXISTS update_blogs_translation_updated_at
+    ON public.blogs_translation;
 
 CREATE TRIGGER update_blogs_translation_updated_at
     BEFORE UPDATE ON public.blogs_translation

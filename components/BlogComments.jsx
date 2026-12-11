@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { MessageSquare, Reply } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -83,7 +84,7 @@ const BlogComments = ({ postId }) => {
 
   const handleAddComment = async () => {
     if (newComment.trim() && name.trim() && email.trim()) {
-      await addComment({
+      const { error } = await addComment({
         post_id: postId,
         name,
         email,
@@ -91,6 +92,11 @@ const BlogComments = ({ postId }) => {
         parent_id: null,
         created_at: new Date().toISOString(),
       });
+      if (error) {
+        toast.error(error.message || "Failed to add comment.");
+        return;
+      }
+
       setNewComment("");
       setName("");
       setEmail("");
@@ -99,7 +105,7 @@ const BlogComments = ({ postId }) => {
 
   const handleReply = async (parentId) => {
     if (replyText.trim() && replyName.trim() && replyEmail.trim()) {
-      await addComment({
+      const { error } = await addComment({
         post_id: postId,
         name: replyName,
         email: replyEmail,
@@ -107,6 +113,11 @@ const BlogComments = ({ postId }) => {
         parent_id: parentId,
         created_at: new Date().toISOString(),
       });
+      if (error) {
+        toast.error(error.message || "Failed to add reply.");
+        return;
+      }
+
       setReplyText("");
       setReplyName("");
       setReplyEmail("");

@@ -1,10 +1,10 @@
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 export const getSiteConfig = async () => {
-  const { data, error } = await supabase
-    .from("site_config")
+  const { data, error } = await getSupabase()
+    .from("config_site")
     .select("*")
     .single();
 
@@ -13,8 +13,8 @@ export const getSiteConfig = async () => {
 };
 
 export const updateSiteConfig = async (updateData) => {
-  const { data, error } = await supabase
-    .from("site_config")
+  const { data, error } = await getSupabase()
+    .from("config_site")
     .update(updateData)
     .eq("id", updateData.id)
     .select();

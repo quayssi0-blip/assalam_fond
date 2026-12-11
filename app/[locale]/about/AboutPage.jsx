@@ -19,6 +19,7 @@ import Container from "@/components/Container/Container.jsx";
 import SharedHero from "@/components/Hero/SharedHero.jsx";
 import PartnerFlipCard from "@/components/PartnerFlipCard";
 import { Button } from "@/components/ui/button";
+import { getSupabaseStoragePublicUrl } from "@/utils/mediaImages";
 
 const Counter = ({ end, suffix = "" }) => {
   return (
@@ -36,7 +37,7 @@ export default function AboutPage() {
 
   const partners = [
     {
-      img: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/markaz_himaya.png",
+      img: getSupabaseStoragePublicUrl("assalam", "partners/markaz_himaya.png"),
       names: {
         fr: "Centre Himaya",
         en: "Himaya Center",
@@ -44,7 +45,7 @@ export default function AboutPage() {
       },
     },
     {
-      img: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/mobadara.jpeg",
+      img: getSupabaseStoragePublicUrl("assalam", "partners/mobadara.jpeg"),
       names: {
         fr: "Initiative Nationale pour le Développement Humain",
         en: "National Initiative for Human Development",
@@ -52,7 +53,7 @@ export default function AboutPage() {
       },
     },
     {
-      img: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/niyabat_anfa.jpg",
+      img: getSupabaseStoragePublicUrl("assalam", "partners/niyabat_anfa.jpg"),
       names: {
         fr: "Direction Provinciale du Ministère de l’Éducation Nationale – Casablanca-Anfa",
         en: "Provincial Directorate of the Ministry of National Education – Casablanca-Anfa",
@@ -60,7 +61,10 @@ export default function AboutPage() {
       },
     },
     {
-      img: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/ta3awon_lwatani.png",
+      img: getSupabaseStoragePublicUrl(
+        "assalam",
+        "partners/ta3awon_lwatani.png",
+      ),
       names: {
         fr: "Entraide Nationale",
         en: "National Mutual Aid",
@@ -96,6 +100,33 @@ export default function AboutPage() {
 
       {/* Timeline Section */}
       <AboutTimeline />
+
+      {allProjectImages.length > 0 && (
+        <section className="bg-white py-16">
+          <Container>
+            <h2 className="mb-10 text-center text-3xl font-black text-slate-900">
+              {t("team.images_title")}
+            </h2>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              {allProjectImages.slice(0, 4).map((image) => (
+                <div
+                  key={image.id || image.image_url}
+                  className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100"
+                >
+                  <Image
+                    src={image.image_url}
+                    alt={image.alt_text || t("team.images_title")}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
 
       {/* Blogs Section */}
       <BlogsSection />
@@ -210,29 +241,25 @@ export default function AboutPage() {
               {t("team.title")}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {[
-                { key: "fatima", image: "/team/fatema.jpg" },
-                { key: "youssef", image: "/team/youssef.jpg" },
-                { key: "ahmed", image: "/team/ahmed.jpg" },
-              ].map((member, _i) => (
-                <div key={member.key} className="text-center">
-                  <div className="w-32 h-32 mx-auto mb-4 rounded-full overflow-hidden bg-slate-200">
-                    <Image
-                      src={member.image}
-                      alt={t(`team.${member.key}.name`)}
-                      width={128}
-                      height={128}
-                      className="w-full h-full object-cover"
-                    />
+              {[{ key: "fatima" }, { key: "youssef" }, { key: "ahmed" }].map(
+                (member, _i) => (
+                  <div key={member.key} className="text-center">
+                    <div className="mx-auto mb-4 flex h-32 w-32 items-center justify-center rounded-full bg-blue-100 text-3xl font-black text-blue-700">
+                      {t(`team.${member.key}.name`)
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part) => part[0])
+                        .join("")}
+                    </div>
+                    <h3 className="font-bold text-lg">
+                      {t(`team.${member.key}.name`)}
+                    </h3>
+                    <p className="text-slate-600">
+                      {t(`team.${member.key}.role`)}
+                    </p>
                   </div>
-                  <h3 className="font-bold text-lg">
-                    {t(`team.${member.key}.name`)}
-                  </h3>
-                  <p className="text-slate-600">
-                    {t(`team.${member.key}.role`)}
-                  </p>
-                </div>
-              ))}
+                ),
+              )}
             </div>
           </div>
         </Container>

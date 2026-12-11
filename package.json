@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "biome check",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "repair:blog-images": "node scripts/repair-blog-images.js"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

@@ -20,6 +20,7 @@ export function useBlogData() {
     title: { fr: "", en: "", ar: "" },
     excerpt: { fr: "", en: "", ar: "" },
     content: { fr: "", en: "", ar: "" },
+    contentBlocks: { fr: [], en: [], ar: [] },
   });
 
   // Filters and pagination
@@ -125,6 +126,11 @@ export function useBlogData() {
             en: blog.content_en || "",
             ar: blog.content_ar || "",
           },
+          contentBlocks: {
+            fr: blog.content_blocks || [],
+            en: [],
+            ar: [],
+          },
         };
         console.log("Using fallback data:", fallbackData);
         console.log("Fallback category:", fallbackData.category);
@@ -142,6 +148,7 @@ export function useBlogData() {
         title: { fr: "", en: "", ar: "" },
         excerpt: { fr: "", en: "", ar: "" },
         content: { fr: "", en: "", ar: "" },
+        contentBlocks: { fr: [], en: [], ar: [] },
       });
     }
     setIsEditingBlog(true);
@@ -170,14 +177,17 @@ export function useBlogData() {
             title: formDataToSubmit.title.fr || "",
             excerpt: formDataToSubmit.excerpt.fr || "",
             content: formDataToSubmit.content.fr || "",
+            content_blocks: formDataToSubmit.contentBlocks?.fr || [],
 
             // Translation fields
             title_en: formDataToSubmit.title.en || "",
             excerpt_en: formDataToSubmit.excerpt.en || "",
             content_en: formDataToSubmit.content.en || "",
+            content_blocks_en: formDataToSubmit.contentBlocks?.en || [],
             title_ar: formDataToSubmit.title.ar || "",
             excerpt_ar: formDataToSubmit.excerpt.ar || "",
             content_ar: formDataToSubmit.content.ar || "",
+            content_blocks_ar: formDataToSubmit.contentBlocks?.ar || [],
 
             // Copy other fields
             slug: formDataToSubmit.slug || "",

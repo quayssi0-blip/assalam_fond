@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import Container from "@/components/Container/Container";
+import { getLocalizedLogoUrl } from "@/utils/siteLogo";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -23,6 +24,7 @@ export default function Footer() {
   const tNav = useTranslations();
   const tContact = useTranslations("Contact");
   const locale = useLocale();
+  const logoUrl = getLocalizedLogoUrl(locale);
   const footerRef = useRef();
 
   useEffect(() => {
@@ -74,21 +76,13 @@ export default function Footer() {
           {/* Logo & Description */}
           <div className="md:col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              {(() => {
-                const logos = {
-                  fr: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20francais.png",
-                  ar: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20arabe.png",
-                  en: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20anglais.png",
-                };
-                const logoUrl = logos[locale];
-                return logoUrl ? (
-                  <img src={logoUrl} alt="Assalam" className="h-14 mb-4" />
-                ) : (
-                  <span className="text-2xl font-black text-blue-600 tracking-tighter">
-                    ASSALAM
-                  </span>
-                );
-              })()}
+              {logoUrl ? (
+                <img src={logoUrl} alt="Assalam" className="h-14 mb-4" />
+              ) : (
+                <span className="text-2xl font-black text-blue-600 tracking-tighter">
+                  ASSALAM
+                </span>
+              )}
             </Link>
             <p className="text-slate-600 text-sm leading-relaxed max-w-md">
               {t("footer.description")}

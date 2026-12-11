@@ -4,9 +4,9 @@ import ProjectGalleryPage from "./ProjectGalleryPage";
 
 export async function generateMetadata({ params }) {
   const { locale, id } = await params;
-  const supabase = createClient();
 
   try {
+    const supabase = createClient();
     const { data: project, error } = await supabase
       .from("projects")
       .select("*")

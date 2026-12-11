@@ -3,12 +3,16 @@ import gsap from "gsap";
 import { Menu, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { getLocalizedLogoUrl } from "@/utils/siteLogo";
 import { useAppData } from "./AppDataContext";
 
 export default function Navbar() {
   const t = useTranslations("navbar");
   const locale = useLocale();
   const { siteConfig, loading } = useAppData();
+  const logoUrl =
+    getLocalizedLogoUrl(locale) ||
+    siteConfig?.[locale === "en" ? "logo_an" : `logo_${locale}`];
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -107,25 +111,17 @@ export default function Navbar() {
     >
       <div className="container mx-auto px-6 h-20 flex items-center justify-between">
         {/* Logo */}
-        {(() => {
-          const logos = {
-            fr: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20francais.png",
-            ar: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20arabe.png",
-            en: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20anglais.png",
-          };
-          const logoUrl = logos[locale] || siteConfig?.arabe_logo;
-          return logoUrl ? (
-            <img src={logoUrl} alt="Logo" className="h-16 md:h-12" />
-          ) : (
-            <div
-              className={`text-2xl font-black tracking-tighter transition-colors ${
-                isScrolled ? "text-blue-600" : "text-white drop-shadow-md"
-              }`}
-            >
-              ASSALAM
-            </div>
-          );
-        })()}
+        {logoUrl ? (
+          <img src={logoUrl} alt="Logo" className="h-16 md:h-12" />
+        ) : (
+          <div
+            className={`text-2xl font-black tracking-tighter transition-colors ${
+              isScrolled ? "text-blue-600" : "text-white drop-shadow-md"
+            }`}
+          >
+            ASSALAM
+          </div>
+        )}
 
         {/* Desktop Links */}
         <div
@@ -182,19 +178,11 @@ export default function Navbar() {
       >
         {/* Header west l-menu (Logo + Close Button) */}
         <div className="flex items-center justify-between p-6 border-b border-slate-50">
-          {(() => {
-            const logos = {
-              fr: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20francais.png",
-              ar: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20arabe.png",
-              en: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/fondation%20anglais.png",
-            };
-            const logoUrl = logos[locale] || siteConfig?.arabe_logo;
-            return logoUrl ? (
-              <img src={logoUrl} alt="Logo" className="h-12" />
-            ) : (
-              <div className="text-xl font-black text-blue-600">ASSALAM</div>
-            );
-          })()}
+          {logoUrl ? (
+            <img src={logoUrl} alt="Logo" className="h-12" />
+          ) : (
+            <div className="text-xl font-black text-blue-600">ASSALAM</div>
+          )}
           <button
             onClick={() => setIsOpen(false)}
             className="p-2 bg-slate-100 rounded-full"

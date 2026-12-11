@@ -1,6 +1,7 @@
+import { mergeProjectTranslation } from "@/utils/projectTranslationUtils";
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 // Validate content block structure
 const validateContentBlock = (block) => {
@@ -198,7 +199,11 @@ export const getAllProjects = async (filters = {}) => {
   const { locale } = filters;
 
   // First get all projects
-  const { data: projectsData, error: projectsError, count } = await supabase
+  const {
+    data: projectsData,
+    error: projectsError,
+    count,
+  } = await getSupabase()
     .from("projects")
     .select("*", { count: "exact" })
     .order("created_at", { ascending: false });
@@ -210,10 +215,13 @@ export const getAllProjects = async (filters = {}) => {
   // If locale is specified, fetch and merge translations
   if (locale) {
     // Get translations for all projects in this locale
-    const { data: translationsData, error: translationsError } = await supabase
-      .from("project_translations")
-      .select("project_id, title, excerpt, content, lang")
-      .eq("lang", locale);
+    const { data: translationsData, error: translationsError } =
+      await getSupabase()
+        .from("project_translations")
+        .select(
+          "project_id, title, excerpt, people_helped, location, categories, goals, content, lang",
+        )
+        .eq("lang", locale);
 
     if (translationsError) {
       console.warn("Error fetching translations:", translationsError);
@@ -227,12 +235,7 @@ export const getAllProjects = async (filters = {}) => {
       // Merge translations into projects
       projects = projectsData.map((project) => {
         const translation = translationsMap[project.id];
-        return {
-          ...project,
-          title: translation?.title || project.title,
-          description: translation?.excerpt || project.excerpt,
-          content: translation?.content || project.content,
-        };
+        return mergeProjectTranslation(project, translation);
       });
     }
   }
@@ -285,7 +288,7 @@ export const createProject = async (projectData) => {
   // Set default values
   projectData.status = projectData.status || "draft";
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("projects")
     .insert([projectData])
     .select();
@@ -295,7 +298,7 @@ export const createProject = async (projectData) => {
 };
 
 export const getProjectById = async (id) => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("projects")
     .select("*")
     .eq("id", id)
@@ -345,7 +348,7 @@ export const updateProject = async (id, updateData) => {
     updateData.content = [];
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("projects")
     .update(updateData)
     .eq("id", id)
@@ -357,7 +360,7 @@ export const updateProject = async (id, updateData) => {
 };
 
 export const deleteProject = async (id) => {
-  const { error } = await supabase.from("projects").delete().eq("id", id);
+  const { error } = await getSupabase().from("projects").delete().eq("id", id);
 
   if (error) throw error;
 };

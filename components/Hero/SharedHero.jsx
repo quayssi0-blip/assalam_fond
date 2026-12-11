@@ -6,6 +6,9 @@ import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { normalizeImageUrl } from "@/utils/mediaImages";
+
+const MotionImage = motion(Image);
 
 const SharedHero = ({
   title,
@@ -18,11 +21,39 @@ const SharedHero = ({
   const [randomImages, setRandomImages] = useState([]);
   const titleRef = useRef(null);
   const locale = useLocale();
+  const normalizedFallbackImage = normalizeImageUrl(image);
+  const titleWords = title.split(" ").map((word, index) => ({
+    word,
+    key: `${word}-${index}`,
+  }));
+  const displayedTitleWords =
+    locale === "ar" ? [...titleWords].reverse() : titleWords;
 
   useEffect(() => {
     if (allProjectImages?.length > 0) {
-      const shuffled = [...allProjectImages].sort(() => 0.5 - Math.random());
-      setRandomImages(shuffled.slice(0, 6));
+      const shuffled = allProjectImages
+        .filter((item) => item && item.status !== "deleted")
+        .map((item) => ({
+          ...item,
+          image_url: normalizeImageUrl(
+            typeof item === "string" ? item : item.image_url || item.url,
+          ),
+        }))
+        .filter((item) => item.image_url);
+
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const randomIndex = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[randomIndex]] = [
+          shuffled[randomIndex],
+          shuffled[i],
+        ];
+      }
+
+      setIndex(0);
+      setRandomImages(shuffled.slice(0, 7));
+    } else {
+      setIndex(0);
+      setRandomImages([]);
     }
   }, [allProjectImages]);
 
@@ -70,15 +101,13 @@ const SharedHero = ({
     return (
       <section className="relative h-screen w-full flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          {image && (
-            <Image
-              src={image}
-              alt="Hero background"
-              fill
-              className="object-cover scale-110"
-              priority
-            />
-          )}
+          <Image
+            src={normalizedFallbackImage || "/placeholder-image.jpg"}
+            alt=""
+            fill
+            className="object-cover scale-110"
+            priority
+          />
           {/* Overlay dark m-gadd bach l-ktaba w l-navbar items i-banou */}
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-transparent" />
         </div>
@@ -89,12 +118,9 @@ const SharedHero = ({
             ref={titleRef}
             className={`text-6xl font-black mb-6 drop-shadow-2xl ${locale === "ar" ? "text-right" : ""}`}
           >
-            {(locale === "ar"
-              ? title.split(" ").reverse()
-              : title.split(" ")
-            ).map((word, index) => (
+            {displayedTitleWords.map(({ word, key }) => (
               <span
-                key={index}
+                key={key}
                 className={`inline-block ${locale === "ar" ? "ml-2" : "mr-2"}`}
               >
                 {word}
@@ -106,6 +132,7 @@ const SharedHero = ({
           </p>
           {showScrollButton && (
             <button
+              type="button"
               onClick={scrollToNext}
               className="mt-8 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-colors group"
               aria-label="Scroll to next section"
@@ -121,17 +148,24 @@ const SharedHero = ({
   if (randomImages.length === 0)
     return (
       <section className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-slate-900">
+        <div className="absolute inset-0">
+          <Image
+            src={normalizedFallbackImage || "/placeholder-image.jpg"}
+            alt=""
+            fill
+            className="object-cover"
+            priority
+          />
+          <div className="absolute inset-0 bg-slate-900/60" />
+        </div>
         <div className="relative z-10 text-center text-white px-4 max-w-4xl pt-24">
           <h1
             ref={titleRef}
             className={`text-6xl font-black mb-6 drop-shadow-2xl ${locale === "ar" ? "text-right" : ""}`}
           >
-            {(locale === "ar"
-              ? title.split(" ").reverse()
-              : title.split(" ")
-            ).map((word, index) => (
+            {displayedTitleWords.map(({ word, key }) => (
               <span
-                key={index}
+                key={key}
                 className={`inline-block ${locale === "ar" ? "ml-2" : "mr-2"}`}
               >
                 {word}
@@ -143,6 +177,7 @@ const SharedHero = ({
           </p>
           {showScrollButton && (
             <button
+              type="button"
               onClick={scrollToNext}
               className="mt-8 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-colors group"
               aria-label="Scroll to next section"
@@ -158,14 +193,17 @@ const SharedHero = ({
     <section className="relative h-screen w-full overflow-hidden bg-slate-900">
       {/* Background Slideshow */}
       <AnimatePresence mode="wait">
-        <motion.img
+        <MotionImage
           key={randomImages[index].image_url}
           src={randomImages[index].image_url}
+          alt=""
+          fill
+          sizes="100vw"
           initial={{ opacity: 0, scale: 1.2 }}
           animate={{ opacity: 0.4, scale: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 2, ease: "easeInOut" }}
-          className="absolute inset-0 w-full h-full object-cover"
+          className="object-cover"
         />
       </AnimatePresence>
 
@@ -175,12 +213,9 @@ const SharedHero = ({
           ref={titleRef}
           className={`text-4xl md:text-6xl font-black text-white mb-6 drop-shadow-lg ${locale === "ar" ? "text-right" : ""}`}
         >
-          {(locale === "ar"
-            ? title.split(" ").reverse()
-            : title.split(" ")
-          ).map((word, index) => (
+          {displayedTitleWords.map(({ word, key }) => (
             <span
-              key={index}
+              key={key}
               className={`inline-block ${locale === "ar" ? "ml-2" : "mr-2"}`}
             >
               {word}
@@ -211,9 +246,10 @@ const SharedHero = ({
 
       {/* Pagination Dots */}
       <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-20 flex space-x-2">
-        {randomImages.map((_, i) => (
+        {randomImages.map((randomImage, i) => (
           <button
-            key={i}
+            key={randomImage.image_url}
+            type="button"
             onClick={() => setIndex(i)}
             className={`w-3 h-3 rounded-full transition-all duration-300 ${
               i === index

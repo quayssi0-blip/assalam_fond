@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { BookOpen, ShieldCheck, Zap } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
@@ -102,7 +103,9 @@ export default function ProjectsSection() {
       });
 
       return () => {
-        ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+        ScrollTrigger.getAll().forEach((trigger) => {
+          trigger.kill();
+        });
       };
     }
   }, [loading, projects]);
@@ -138,13 +141,17 @@ export default function ProjectsSection() {
                   href={`/projects/${project.id}`}
                   className="project-card group bg-white border border-slate-100 rounded-[2rem] p-6 hover:shadow-2xl transition-all duration-500"
                 >
-                  {project.image && (
-                    <img
-                      src={project.image}
-                      alt={project.title}
-                      className="w-full h-32 object-cover rounded-t-[2rem] mb-4"
-                    />
-                  )}
+                  <Image
+                    src={
+                      project.image ||
+                      project.images?.[0]?.image_url ||
+                      "/placeholder-image.jpg"
+                    }
+                    alt={project.title}
+                    width={400}
+                    height={128}
+                    className="w-full h-32 object-cover rounded-t-[2rem] mb-4"
+                  />
                   <MarqueeText
                     text={project.title}
                     className="text-xl font-bold mb-2 group-hover:text-blue-600 transition-colors"

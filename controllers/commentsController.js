@@ -1,9 +1,9 @@
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 export const getAllComments = async () => {
-  const { data, error } = await supabase.from("comments").select("*");
+  const { data, error } = await getSupabase().from("comments").select("*");
 
   if (error) throw error;
 
@@ -27,7 +27,7 @@ export const createComment = async (commentData) => {
     delete dbPayload.author_email;
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("comments")
     .insert([dbPayload])
     .select();
@@ -43,7 +43,7 @@ export const createComment = async (commentData) => {
 };
 
 export const getCommentById = async (id) => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("comments")
     .select("*")
     .eq("id", id)
@@ -69,7 +69,7 @@ export const updateComment = async (id, updateData) => {
     delete dbPayload.author_email;
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("comments")
     .update(dbPayload)
     .eq("id", id)
@@ -86,7 +86,7 @@ export const updateComment = async (id, updateData) => {
 };
 
 export const deleteComment = async (id) => {
-  const { error } = await supabase.from("comments").delete().eq("id", id);
+  const { error } = await getSupabase().from("comments").delete().eq("id", id);
 
   if (error) throw error;
 };

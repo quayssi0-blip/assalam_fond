@@ -25,9 +25,15 @@ import { useTranslations } from "next-intl";
 import { use, useEffect, useState } from "react";
 import { useAppData } from "@/components/AppDataContext";
 import BlogComments from "@/components/BlogComments";
+import BlogContentRenderer from "@/components/BlogContentRenderer";
 import Container from "@/components/Container/Container.jsx";
 import SharedHero from "@/components/Hero/SharedHero.jsx";
 import { Button } from "@/components/ui/button";
+import {
+  blogBlocksToPlainText,
+  normalizeBlogContentBlocks,
+} from "@/utils/blogContent";
+import { resolveBlogImage } from "@/utils/mediaImages";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -41,16 +47,36 @@ export default function BlogPostPage({ params, post: serverPost }) {
 
   // If server-side post is provided, use it and transform for the locale
   if (serverPost) {
-    const content = serverPost.content[locale] || serverPost.content.fr || "";
+    const localizedContent =
+      typeof serverPost.content === "object" && serverPost.content !== null
+        ? serverPost.content?.[locale]?.trim()
+          ? serverPost.content[locale]
+          : serverPost.content?.fr || ""
+        : serverPost.content || "";
+    const frenchContent =
+      typeof serverPost.content === "object" && serverPost.content !== null
+        ? serverPost.content?.fr || localizedContent
+        : serverPost.content || "";
+    const localizedBlocks = serverPost.contentBlocks?.[locale]?.length
+      ? serverPost.contentBlocks[locale]
+      : serverPost.contentBlocks?.fr?.length
+        ? serverPost.contentBlocks.fr
+        : Array.isArray(serverPost.content_blocks)
+          ? serverPost.content_blocks
+          : [];
+    const content = localizedContent || frenchContent;
+    const contentBlocks = normalizeBlogContentBlocks(localizedBlocks, content);
     const readTime = Math.ceil(
-      content.replace(/<[^>]*>/g, "").split(/\s+/).length / 200,
-    ); // Assuming 200 words per minute
+      blogBlocksToPlainText(contentBlocks).split(/\s+/).filter(Boolean).length /
+        200,
+    );
 
     post = {
       ...serverPost,
       title: serverPost.title[locale] || serverPost.title.fr || "",
       excerpt: serverPost.excerpt[locale] || serverPost.excerpt.fr || "",
       content: content,
+      content_blocks: contentBlocks,
       date: new Date(serverPost.published_at).toLocaleDateString(locale, {
         year: "numeric",
         month: "long",
@@ -66,15 +92,25 @@ export default function BlogPostPage({ params, post: serverPost }) {
   }
 
   // Add image to post
+  const blogIndex = Math.max(
+    0,
+    blogs.findIndex((blog) => blog.id === post.id),
+  );
   const fullPost = {
     ...post,
-    image: post.image || `/blog-${blogs.indexOf(post) + 1}.jpg`,
+    image: resolveBlogImage(post, allProjectImages, blogIndex),
+    content_blocks: normalizeBlogContentBlocks(
+      post.content_blocks,
+      typeof post.content === "string"
+        ? post.content
+        : post.content?.[locale] || post.content?.fr || "",
+    ),
   };
 
   // Get all posts for sidebar
   const allPosts = blogs.map((p, index) => ({
     ...p,
-    image: p.image || `/blog-${index + 1}.jpg`,
+    image: resolveBlogImage(p, allProjectImages, index),
   }));
 
   // Get related posts (excluding current post)
@@ -127,12 +163,12 @@ export default function BlogPostPage({ params, post: serverPost }) {
   }, []);
 
   return (
-    <div className="min-h-screen">
+    <div dir={locale === "ar" ? "rtl" : "ltr"} className="min-h-screen">
       {/* Shared Hero */}
       <SharedHero
         title={fullPost.title}
         description={fullPost.excerpt}
-        allProjectImages={allProjectImages}
+        image={fullPost.image}
         showScrollButton={false}
       />
 
@@ -190,9 +226,15 @@ export default function BlogPostPage({ params, post: serverPost }) {
               </div>
 
               {/* Article Content */}
-              <article className="prose prose-xl max-w-none prose-headings:text-slate-900 prose-headings:font-black prose-p:text-slate-700 prose-p:leading-relaxed prose-li:text-slate-700 prose-blockquote:text-slate-600 prose-blockquote:border-l-4 prose-blockquote:border-blue-200 prose-blockquote:bg-blue-50/50 prose-blockquote:p-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic prose-blockquote:font-medium mb-16">
-                {/* biome-ignore lint: security/noDangerouslySetInnerHtml - Content comes from trusted admin panel */}
-                <div dangerouslySetInnerHTML={{ __html: fullPost.content }} />
+              <article
+                dir={locale === "ar" ? "rtl" : "ltr"}
+                className="prose prose-xl max-w-none mb-16"
+              >
+                <BlogContentRenderer
+                  blocks={fullPost.content_blocks}
+                  fallbackContent={fullPost.content}
+                  language={locale}
+                />
               </article>
 
               {/* Comments Section */}

@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 // Helper function to format time ago
 const formatTimeAgo = (dateString) => {
@@ -51,11 +51,19 @@ export const getAnalyticsOverview = async (period = "30d") => {
       messagesResult,
       adminsResult,
     ] = await Promise.all([
-      supabase.from("projects").select("*", { count: "exact", head: true }),
-      supabase.from("blog_posts").select("*", { count: "exact", head: true }),
-      supabase.from("comments").select("*", { count: "exact", head: true }),
-      supabase.from("messages").select("*", { count: "exact", head: true }),
-      supabase.from("admins").select("*", { count: "exact", head: true }),
+      getSupabase()
+        .from("projects")
+        .select("*", { count: "exact", head: true }),
+      getSupabase()
+        .from("blog_posts")
+        .select("*", { count: "exact", head: true }),
+      getSupabase()
+        .from("comments")
+        .select("*", { count: "exact", head: true }),
+      getSupabase()
+        .from("messages")
+        .select("*", { count: "exact", head: true }),
+      getSupabase().from("admins").select("*", { count: "exact", head: true }),
     ]);
 
     // Get previous period counts for comparison
@@ -71,22 +79,22 @@ export const getAnalyticsOverview = async (period = "30d") => {
       prevCommentsResult,
       prevMessagesResult,
     ] = await Promise.all([
-      supabase
+      getSupabase()
         .from("projects")
         .select("*", { count: "exact", head: true })
         .gte("created_at", prevStartDate.toISOString())
         .lte("created_at", prevEndDate.toISOString()),
-      supabase
+      getSupabase()
         .from("blog_posts")
         .select("*", { count: "exact", head: true })
         .gte("created_at", prevStartDate.toISOString())
         .lte("created_at", prevEndDate.toISOString()),
-      supabase
+      getSupabase()
         .from("comments")
         .select("*", { count: "exact", head: true })
         .gte("created_at", prevStartDate.toISOString())
         .lte("created_at", prevEndDate.toISOString()),
-      supabase
+      getSupabase()
         .from("messages")
         .select("*", { count: "exact", head: true })
         .gte("created_at", prevStartDate.toISOString())
@@ -105,22 +113,22 @@ export const getAnalyticsOverview = async (period = "30d") => {
     const totalMessages = messagesResult.count || 0;
     const _totalAdmins = adminsResult.count || 0;
 
-    const currentPeriodProjects = await supabase
+    const currentPeriodProjects = await getSupabase()
       .from("projects")
       .select("*", { count: "exact", head: true })
       .gte("created_at", startDate.toISOString())
       .lte("created_at", endDate.toISOString());
-    const currentPeriodBlogPosts = await supabase
+    const currentPeriodBlogPosts = await getSupabase()
       .from("blog_posts")
       .select("*", { count: "exact", head: true })
       .gte("created_at", startDate.toISOString())
       .lte("created_at", endDate.toISOString());
-    const currentPeriodComments = await supabase
+    const currentPeriodComments = await getSupabase()
       .from("comments")
       .select("*", { count: "exact", head: true })
       .gte("created_at", startDate.toISOString())
       .lte("created_at", endDate.toISOString());
-    const currentPeriodMessages = await supabase
+    const currentPeriodMessages = await getSupabase()
       .from("messages")
       .select("*", { count: "exact", head: true })
       .gte("created_at", startDate.toISOString())
@@ -191,7 +199,7 @@ export const getAnalyticsCategories = async (period = "30d") => {
     const { startDate, endDate, label } = getDateRange(period);
 
     // Category distribution for pie/doughnut charts
-    const projectsByCategory = await supabase
+    const projectsByCategory = await getSupabase()
       .from("projects")
       .select("category, created_at")
       .gte("created_at", startDate.toISOString())
@@ -253,22 +261,22 @@ export const getAnalyticsCharts = async (
 
       const [projectsCount, blogPostsCount, commentsCount, messagesCount] =
         await Promise.all([
-          supabase
+          getSupabase()
             .from("projects")
             .select("*", { count: "exact", head: true })
             .gte("created_at", date.toISOString())
             .lt("created_at", nextDate.toISOString()),
-          supabase
+          getSupabase()
             .from("blog_posts")
             .select("*", { count: "exact", head: true })
             .gte("created_at", date.toISOString())
             .lt("created_at", nextDate.toISOString()),
-          supabase
+          getSupabase()
             .from("comments")
             .select("*", { count: "exact", head: true })
             .gte("created_at", date.toISOString())
             .lt("created_at", nextDate.toISOString()),
-          supabase
+          getSupabase()
             .from("messages")
             .select("*", { count: "exact", head: true })
             .gte("created_at", date.toISOString())
@@ -297,7 +305,7 @@ export const getAnalyticsCharts = async (
     }
 
     // Category distribution for pie/doughnut charts
-    const projectsByCategory = await supabase
+    const projectsByCategory = await getSupabase()
       .from("projects")
       .select("category, created_at")
       .gte("created_at", startDate.toISOString())
@@ -321,13 +329,13 @@ export const getAnalyticsCharts = async (
     );
 
     // Content performance (most popular items)
-    const popularProjects = await supabase
+    const popularProjects = await getSupabase()
       .from("projects")
       .select("id, title, created_at, updated_at")
       .order("created_at", { ascending: false })
       .limit(5);
 
-    const popularBlogPosts = await supabase
+    const popularBlogPosts = await getSupabase()
       .from("blog_posts")
       .select("id, title, created_at, updated_at")
       .order("created_at", { ascending: false })
@@ -381,21 +389,21 @@ export const getAnalyticsMetrics = async (period = "30d") => {
     const [projectsMetrics, blogMetrics, engagementMetrics] = await Promise.all(
       [
         // Projects metrics
-        supabase
+        getSupabase()
           .from("projects")
           .select("created_at, updated_at, status")
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString()),
 
         // Blog posts metrics
-        supabase
+        getSupabase()
           .from("blog_posts")
           .select("created_at, updated_at, published")
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString()),
 
         // Engagement metrics
-        supabase
+        getSupabase()
           .from("comments")
           .select("created_at, blog_post_id")
           .gte("created_at", startDate.toISOString())
@@ -483,28 +491,28 @@ export const getAnalyticsSummary = async (period = "30d") => {
     // Recent activity summary
     const [recentProjects, recentBlogPosts, recentComments, recentMessages] =
       await Promise.all([
-        supabase
+        getSupabase()
           .from("projects")
           .select("id, title, created_at")
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString())
           .order("created_at", { ascending: false })
           .limit(10),
-        supabase
+        getSupabase()
           .from("blog_posts")
           .select("id, title, created_at")
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString())
           .order("created_at", { ascending: false })
           .limit(10),
-        supabase
+        getSupabase()
           .from("comments")
           .select("id, author_name, created_at")
           .gte("created_at", startDate.toISOString())
           .lte("created_at", endDate.toISOString())
           .order("created_at", { ascending: false })
           .limit(10),
-        supabase
+        getSupabase()
           .from("messages")
           .select("id, name, created_at")
           .gte("created_at", startDate.toISOString())
@@ -522,22 +530,22 @@ export const getAnalyticsSummary = async (period = "30d") => {
 
     const [prevProjects, prevBlogPosts, prevComments, prevMessages] =
       await Promise.all([
-        supabase
+        getSupabase()
           .from("projects")
           .select("*", { count: "exact", head: true })
           .gte("created_at", prevStartDate.toISOString())
           .lte("created_at", prevEndDate.toISOString()),
-        supabase
+        getSupabase()
           .from("blog_posts")
           .select("*", { count: "exact", head: true })
           .gte("created_at", prevStartDate.toISOString())
           .lte("created_at", prevEndDate.toISOString()),
-        supabase
+        getSupabase()
           .from("comments")
           .select("*", { count: "exact", head: true })
           .gte("created_at", prevStartDate.toISOString())
           .lte("created_at", prevEndDate.toISOString()),
-        supabase
+        getSupabase()
           .from("messages")
           .select("*", { count: "exact", head: true })
           .gte("created_at", prevStartDate.toISOString())

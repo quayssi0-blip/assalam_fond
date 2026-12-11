@@ -84,6 +84,9 @@
       "kafala": "Programme Kafala : Soutien complet pour enfants et orphelins",
       "nadi": "Nadi Assalam : Centre d'autonomie économique"
     },
+    "gallery": {
+      "title": "Nos actions en images"
+    },
     "faq": {
       "title": "Questions Fréquentes",
       "subtitle": "Tout ce que vous devez savoir",
@@ -221,6 +224,7 @@
     },
     "team": {
       "title": "Notre Équipe",
+      "images_title": "Nos actions en images",
       "fatima": {
         "name": "Fatima Zahra",
         "role": "Directrice Exécutive"

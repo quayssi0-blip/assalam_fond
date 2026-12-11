@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 export const getDashboardMetrics = async () => {
   try {
@@ -13,12 +13,20 @@ export const getDashboardMetrics = async () => {
       adminsResult,
       projectImagesResult,
     ] = await Promise.all([
-      supabase.from("projects").select("*", { count: "exact", head: true }),
-      supabase.from("blog_posts").select("*", { count: "exact", head: true }),
-      supabase.from("comments").select("*", { count: "exact", head: true }),
-      supabase.from("messages").select("*", { count: "exact", head: true }),
-      supabase.from("admins").select("*", { count: "exact", head: true }),
-      supabase
+      getSupabase()
+        .from("projects")
+        .select("*", { count: "exact", head: true }),
+      getSupabase()
+        .from("blog_posts")
+        .select("*", { count: "exact", head: true }),
+      getSupabase()
+        .from("comments")
+        .select("*", { count: "exact", head: true }),
+      getSupabase()
+        .from("messages")
+        .select("*", { count: "exact", head: true }),
+      getSupabase().from("admins").select("*", { count: "exact", head: true }),
+      getSupabase()
         .from("project_images")
         .select("*", { count: "exact", head: true }),
     ]);
@@ -29,25 +37,25 @@ export const getDashboardMetrics = async () => {
 
     const [recentProjects, recentBlogPosts, recentComments, recentMessages] =
       await Promise.all([
-        supabase
+        getSupabase()
           .from("projects")
           .select("id, title, created_at, updated_at")
           .gte("created_at", sevenDaysAgo.toISOString())
           .order("created_at", { ascending: false })
           .limit(5),
-        supabase
+        getSupabase()
           .from("blog_posts")
           .select("id, title, created_at, updated_at")
           .gte("created_at", sevenDaysAgo.toISOString())
           .order("created_at", { ascending: false })
           .limit(5),
-        supabase
+        getSupabase()
           .from("comments")
           .select("id, author_name, created_at, blog_post_id")
           .gte("created_at", sevenDaysAgo.toISOString())
           .order("created_at", { ascending: false })
           .limit(5),
-        supabase
+        getSupabase()
           .from("messages")
           .select("id, name, email, created_at")
           .gte("created_at", sevenDaysAgo.toISOString())
@@ -67,22 +75,22 @@ export const getDashboardMetrics = async () => {
 
       const [dayProjects, dayBlogPosts, dayComments, dayMessages] =
         await Promise.all([
-          supabase
+          getSupabase()
             .from("projects")
             .select("*", { count: "exact", head: true })
             .gte("created_at", startOfDay.toISOString())
             .lte("created_at", endOfDay.toISOString()),
-          supabase
+          getSupabase()
             .from("blog_posts")
             .select("*", { count: "exact", head: true })
             .gte("created_at", startOfDay.toISOString())
             .lte("created_at", endOfDay.toISOString()),
-          supabase
+          getSupabase()
             .from("comments")
             .select("*", { count: "exact", head: true })
             .gte("created_at", startOfDay.toISOString())
             .lte("created_at", endOfDay.toISOString()),
-          supabase
+          getSupabase()
             .from("messages")
             .select("*", { count: "exact", head: true })
             .gte("created_at", startOfDay.toISOString())

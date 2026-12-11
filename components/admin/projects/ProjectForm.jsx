@@ -76,9 +76,36 @@ export default function ProjectForm({
 
   // Multilingual translations state - holds all languages
   const [translations, setTranslations] = useState({
-    fr: { title: "", excerpt: "", people_helped: "", content: [], slug: "" },
-    en: { title: "", excerpt: "", people_helped: "", content: [], slug: "" },
-    ar: { title: "", excerpt: "", people_helped: "", content: [], slug: "" },
+    fr: {
+      title: "",
+      excerpt: "",
+      people_helped: "",
+      location: "",
+      categories: [],
+      goals: [],
+      content: [],
+      slug: "",
+    },
+    en: {
+      title: "",
+      excerpt: "",
+      people_helped: "",
+      location: "",
+      categories: [],
+      goals: [],
+      content: [],
+      slug: "",
+    },
+    ar: {
+      title: "",
+      excerpt: "",
+      people_helped: "",
+      location: "",
+      categories: [],
+      goals: [],
+      content: [],
+      slug: "",
+    },
   });
 
   // Shared project fields (not language-specific)
@@ -125,6 +152,13 @@ export default function ProjectForm({
             projectTranslations.fr?.people_helped ||
             project.people_helped ||
             "",
+          location: projectTranslations.fr?.location || project.location || "",
+          categories: Array.isArray(projectTranslations.fr?.categories)
+            ? projectTranslations.fr.categories
+            : project.categories || [],
+          goals: Array.isArray(projectTranslations.fr?.goals)
+            ? projectTranslations.fr.goals
+            : project.goals || [],
           content: Array.isArray(projectTranslations.fr?.content)
             ? projectTranslations.fr.content
             : Array.isArray(project.content)
@@ -136,6 +170,13 @@ export default function ProjectForm({
           title: projectTranslations.en?.title || "",
           excerpt: projectTranslations.en?.excerpt || "",
           people_helped: projectTranslations.en?.people_helped || "",
+          location: projectTranslations.en?.location || "",
+          categories: Array.isArray(projectTranslations.en?.categories)
+            ? projectTranslations.en.categories
+            : [],
+          goals: Array.isArray(projectTranslations.en?.goals)
+            ? projectTranslations.en.goals
+            : [],
           content: Array.isArray(projectTranslations.en?.content)
             ? projectTranslations.en.content
             : [],
@@ -145,6 +186,13 @@ export default function ProjectForm({
           title: projectTranslations.ar?.title || "",
           excerpt: projectTranslations.ar?.excerpt || "",
           people_helped: projectTranslations.ar?.people_helped || "",
+          location: projectTranslations.ar?.location || "",
+          categories: Array.isArray(projectTranslations.ar?.categories)
+            ? projectTranslations.ar.categories
+            : [],
+          goals: Array.isArray(projectTranslations.ar?.goals)
+            ? projectTranslations.ar.goals
+            : [],
           content: Array.isArray(projectTranslations.ar?.content)
             ? projectTranslations.ar.content
             : [],
@@ -169,6 +217,9 @@ export default function ProjectForm({
           title: "",
           excerpt: "",
           people_helped: "",
+          location: "",
+          categories: [],
+          goals: [],
           content: [],
           slug: "",
         },
@@ -176,6 +227,9 @@ export default function ProjectForm({
           title: "",
           excerpt: "",
           people_helped: "",
+          location: "",
+          categories: [],
+          goals: [],
           content: [],
           slug: "",
         },
@@ -183,6 +237,9 @@ export default function ProjectForm({
           title: "",
           excerpt: "",
           people_helped: "",
+          location: "",
+          categories: [],
+          goals: [],
           content: [],
           slug: "",
         },
@@ -252,6 +309,16 @@ export default function ProjectForm({
   // Handle shared (non-language-specific) field changes
   const handleSharedChange = (field, value) => {
     setSharedData((prev) => ({ ...prev, [field]: value }));
+
+    if (["location", "categories", "goals"].includes(field)) {
+      setTranslations((prev) => ({
+        ...prev,
+        fr: {
+          ...prev.fr,
+          [field]: value,
+        },
+      }));
+    }
   };
 
   // Handle content blocks change (multilingual)
@@ -307,7 +374,7 @@ export default function ProjectForm({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("bucket", "projects");
+      formData.append("bucket", "projets");
 
       const response = await fetch("/api/upload/project-image", {
         method: "POST",
@@ -699,6 +766,86 @@ export default function ProjectForm({
                 projectId={project?.id}
               />
 
+              {currentLanguage !== "fr" && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      {FIELD_LABELS[currentLanguage].projectDetails}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div>
+                      <Label htmlFor={`location-${currentLanguage}`}>
+                        {FIELD_LABELS[currentLanguage].location}
+                      </Label>
+                      <Input
+                        id={`location-${currentLanguage}`}
+                        value={translations[currentLanguage]?.location || ""}
+                        onChange={(event) =>
+                          handleTranslationChange(
+                            "location",
+                            event.target.value,
+                          )
+                        }
+                        dir={isRTL ? "rtl" : "ltr"}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`categories-${currentLanguage}`}>
+                        {FIELD_LABELS[currentLanguage].categories}
+                      </Label>
+                      <Textarea
+                        id={`categories-${currentLanguage}`}
+                        value={(
+                          translations[currentLanguage]?.categories || []
+                        ).join("\n")}
+                        onChange={(event) =>
+                          handleTranslationChange(
+                            "categories",
+                            event.target.value
+                              .split(/\r?\n/)
+                              .map((item) => item.trim())
+                              .filter(Boolean),
+                          )
+                        }
+                        placeholder={
+                          currentLanguage === "en"
+                            ? "One category per line"
+                            : "فئة واحدة في كل سطر"
+                        }
+                        dir={isRTL ? "rtl" : "ltr"}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`goals-${currentLanguage}`}>
+                        {FIELD_LABELS[currentLanguage].goals}
+                      </Label>
+                      <Textarea
+                        id={`goals-${currentLanguage}`}
+                        value={(
+                          translations[currentLanguage]?.goals || []
+                        ).join("\n")}
+                        onChange={(event) =>
+                          handleTranslationChange(
+                            "goals",
+                            event.target.value
+                              .split(/\r?\n/)
+                              .map((item) => item.trim())
+                              .filter(Boolean),
+                          )
+                        }
+                        placeholder={
+                          currentLanguage === "en"
+                            ? "One goal per line"
+                            : "هدف واحد في كل سطر"
+                        }
+                        dir={isRTL ? "rtl" : "ltr"}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Project Details Section - Only show for French */}
               {currentLanguage === "fr" && (
                 <Card>
@@ -935,7 +1082,7 @@ export default function ProjectForm({
                           <p>Taille maximale : 5 Mo</p>
                           <p>
                             Les images seront téléchargées dans le bucket
-                            'projects' de Supabase
+                            'projets' de Supabase
                           </p>
                         </div>
                       </div>

@@ -1,6 +1,7 @@
 "use client";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -9,12 +10,14 @@ import { useAppData } from "@/components/AppDataContext";
 import Container from "@/components/Container/Container.jsx";
 import MarqueeText from "@/components/MarqueeText";
 import { Card, CardDescription, CardHeader } from "@/components/ui/card";
+import { resolveBlogImage } from "@/utils/mediaImages";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function BlogsSection() {
   const t = useTranslations("Home.blogs");
-  const { blogs, loading } = useAppData();
+  const { blogs, allProjectImages, loading, blogsError, refreshData } =
+    useAppData();
   const { locale } = useParams();
   const sectionRef = useRef();
   const [visibleBlogs, setVisibleBlogs] = useState(3);
@@ -40,7 +43,9 @@ export default function BlogsSection() {
       });
 
       return () => {
-        ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+        ScrollTrigger.getAll().forEach((trigger) => {
+          trigger.kill();
+        });
       };
     }
   }, [loading, blogs]);
@@ -83,7 +88,7 @@ export default function BlogsSection() {
           }, 500);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     if (sentinelRef.current) {
@@ -104,6 +109,17 @@ export default function BlogsSection() {
             <div className="col-span-full text-center py-8">
               <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
               <p className="mt-2 text-slate-500">Loading blogs...</p>
+            </div>
+          ) : blogsError ? (
+            <div className="col-span-full text-center py-8">
+              <p className="text-slate-500">Unable to load blogs.</p>
+              <button
+                type="button"
+                onClick={refreshData}
+                className="mt-3 text-blue-600 hover:underline"
+              >
+                Retry
+              </button>
             </div>
           ) : blogs.length === 0 ? (
             <div className="col-span-full text-center py-8">
@@ -126,13 +142,22 @@ export default function BlogsSection() {
 
               const title = resolve(blog.title);
               const excerpt = resolve(blog.excerpt || blog.content);
+              const image = resolveBlogImage(blog, allProjectImages, index);
 
               return (
                 <Link key={blog.id} href={`/blogs/${blog.id}`}>
                   <Card
                     className={`overflow-hidden group blog-card cursor-pointer ${newlyLoaded.has(index) ? "new-blog" : ""}`}
                   >
-                    <div className="aspect-video bg-slate-200 group-hover:scale-105 transition-transform" />
+                    <div className="relative aspect-video overflow-hidden bg-slate-200">
+                      <Image
+                        src={image}
+                        alt={title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover transition-transform group-hover:scale-105"
+                      />
+                    </div>
                     <CardHeader className="p-4">
                       <span className="text-blue-500 text-xs font-medium">
                         {new Date(blog.created_at).toLocaleDateString()}

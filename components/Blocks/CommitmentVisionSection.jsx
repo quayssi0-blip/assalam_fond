@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { getSupabaseStoragePublicUrl } from "@/utils/mediaImages";
 
 const AccordionItem = ({ title, content, index, isOpen, setOpenIndex }) => {
   const contentRef = useRef(null);
@@ -164,7 +165,10 @@ const CommitmentVisionSection = () => {
               className="bg-white rounded-[3rem] p-4 shadow-sm border border-slate-100 aspect-square flex items-center justify-center overflow-hidden"
             >
               <Image
-                src="https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/projects/Centre/IDC08872.JPG"
+                src={getSupabaseStoragePublicUrl(
+                  "projets",
+                  "1700000000000-centre-himaya/IDC08872.JPG",
+                )}
                 fill
                 className="object-cover rounded-[2.5rem] opacity-90"
                 alt="Impact"

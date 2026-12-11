@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
 import { createAdminClient, createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
-const supabaseAdmin = createAdminClient();
+const getSupabase = () => createClient();
+const getSupabaseAdmin = () => createAdminClient();
 
 export const getAllAdmins = async () => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("admins")
     .select("*")
     .order("created_at", { ascending: false });
@@ -21,7 +21,7 @@ export const createInvitation = async (invitationData) => {
   const token = crypto.randomBytes(32).toString("hex");
 
   // Insert invitation into database
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("invitations")
     .insert({
       token,
@@ -52,7 +52,7 @@ export const createInvitation = async (invitationData) => {
 };
 
 export const validateInvitation = async (token) => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("invitations")
     .select("*")
     .eq("token", token)
@@ -71,7 +71,7 @@ export const createAdminFromInvitation = async (token, userData) => {
 
   // Create user in Supabase Auth
   const { data: authUser, error: authError } =
-    await supabaseAdmin.auth.admin.createUser({
+    await getSupabaseAdmin().auth.admin.createUser({
       email: email,
       password: password,
       email_confirm: true,
@@ -84,7 +84,7 @@ export const createAdminFromInvitation = async (token, userData) => {
   if (authError) throw authError;
 
   // Insert into admins table manually
-  const { data: adminData, error: adminError } = await supabase
+  const { data: adminData, error: adminError } = await getSupabase()
     .from("admins")
     .insert({
       id: authUser.user.id,
@@ -98,13 +98,16 @@ export const createAdminFromInvitation = async (token, userData) => {
   if (adminError) throw adminError;
 
   // Mark invitation as used
-  await supabase.from("invitations").update({ used: true }).eq("token", token);
+  await getSupabase()
+    .from("invitations")
+    .update({ used: true })
+    .eq("token", token);
 
   return adminData;
 };
 
 export const getAdminById = async (id) => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("admins")
     .select("*")
     .eq("id", id)
@@ -119,7 +122,7 @@ export const updateAdmin = async (id, updateData) => {
   // Remove password and status from data as they're not stored in the table
   const { password, status, ...dataToUpdate } = updateData;
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("admins")
     .update(dataToUpdate)
     .eq("id", id)
@@ -132,7 +135,7 @@ export const updateAdmin = async (id, updateData) => {
 
 export const deleteAdmin = async (id) => {
   // Delete the user from Supabase Auth, which will cascade delete from admins table
-  const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
+  const { error } = await getSupabaseAdmin().auth.admin.deleteUser(id);
 
   if (error) throw error;
 };

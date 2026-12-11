@@ -1,7 +1,11 @@
-import { createAdminClient } from "./supabase/client";
 import { getAllBlogPosts } from "../controllers/blogPostsController";
-
-const supabase = createAdminClient();
+import {
+  attachProjectImages,
+  getUsableProjectImages,
+  resolveBlogImage,
+} from "./mediaImages";
+import { mergeProjectTranslation } from "./projectTranslationUtils";
+import { createAdminClient } from "./supabase/client";
 
 /**
  * Fetches initial application data on the server side
@@ -11,6 +15,7 @@ const supabase = createAdminClient();
 export async function getInitialAppData(locale = "") {
   try {
     console.log("Fetching initial app data for locale:", locale);
+    const supabase = createAdminClient();
 
     // Fetch blogs using the controller (includes translations)
     const blogsData = await getAllBlogPosts({
@@ -29,7 +34,7 @@ export async function getInitialAppData(locale = "") {
         .select("*")
         .order("created_at", { ascending: false })
         .limit(50),
-      supabase.from("site_config").select("*").single(),
+      supabase.from("config_site").select("*").single(),
       supabase.from("project_images").select("*"),
     ]);
 
@@ -39,10 +44,13 @@ export async function getInitialAppData(locale = "") {
 
     // Process translations if locale is specified
     if (locale) {
-      const { data: translationsData, error: translationsError } = await supabase
-        .from("project_translations")
-        .select("project_id, title, excerpt, content, lang")
-        .eq("lang", locale);
+      const { data: translationsData, error: translationsError } =
+        await supabase
+          .from("project_translations")
+          .select(
+            "project_id, title, excerpt, people_helped, location, categories, goals, content, lang",
+          )
+          .eq("lang", locale);
 
       if (!translationsError && translationsData) {
         // Create a map of project_id -> translation
@@ -52,32 +60,28 @@ export async function getInitialAppData(locale = "") {
         });
 
         // Merge translations into projects
-        projectsData = projectsData.map((project) => {
-          const translation = translationsMap[project.id];
-          return {
-            ...project,
-            title: translation?.title || project.title,
-            description: translation?.excerpt || project.excerpt,
-            content: translation?.content || project.content,
-          };
-        });
+        projectsData = projectsData.map((project) =>
+          mergeProjectTranslation(project, translationsMap[project.id]),
+        );
+      } else if (translationsError) {
+        console.error(
+          "Error fetching project translations:",
+          translationsError,
+        );
       }
     }
 
     // Associate images with projects
-    const projectsWithImages = projectsData.map((project) => ({
-      ...project,
-      images: imagesData.filter((img) => img.project_id === project.id) || [],
-    }));
+    const usableImages = getUsableProjectImages(imagesData);
 
     return {
-      blogs: blogsData.blogs || [],
-      projects: projectsWithImages,
-      siteConfig: configData,
-      allProjectImages: imagesData.map((img) => ({
-        ...img,
-        image_url: img.image_url.replace(/^"|"$/g, ""),
+      blogs: (blogsData.blogs || []).map((blog, index) => ({
+        ...blog,
+        image: resolveBlogImage(blog, usableImages, index),
       })),
+      projects: attachProjectImages(projectsData, usableImages),
+      siteConfig: configData,
+      allProjectImages: usableImages,
     };
   } catch (error) {
     console.error("Error fetching initial app data:", error);

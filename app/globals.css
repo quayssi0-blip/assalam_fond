@@ -145,6 +145,12 @@ h6 {
 
 /* RTL Support */
 [dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] :where(input, textarea, select, [contenteditable="true"]) {
+  direction: rtl;
   text-align: right;
 }
 

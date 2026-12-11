@@ -84,6 +84,9 @@
       "kafala": "Kafala Program: Complete support for children and orphans",
       "nadi": "Nadi Assalam: Economic autonomy center"
     },
+    "gallery": {
+      "title": "Our work in pictures"
+    },
     "faq": {
       "title": "Frequently Asked Questions",
       "subtitle": "Everything you need to know",
@@ -221,6 +224,7 @@
     },
     "team": {
       "title": "Our Team",
+      "images_title": "Our work in pictures",
       "fatima": {
         "name": "Fatima Zahra",
         "role": "Executive Director"

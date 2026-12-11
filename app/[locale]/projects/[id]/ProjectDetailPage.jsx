@@ -37,7 +37,7 @@ export default function ProjectDetailPage() {
   const params = useParams();
   const { locale, id } = params;
   const t = useTranslations("Projects");
-  const { projects, allProjectImages } = useAppData();
+  const { projects } = useAppData();
   const project = projects.find((p) => p.id === id);
 
   if (!project) {
@@ -45,13 +45,21 @@ export default function ProjectDetailPage() {
   }
 
   const IconComponent = iconMap[project.id] || BookOpen;
+  const projectHeroImages =
+    project.images?.length > 0
+      ? project.images
+      : [{ image_url: project.image || "/placeholder-image.jpg" }];
+  const projectGalleryImages =
+    project.images?.length > 0
+      ? project.images
+      : [{ image_url: project.image || "/placeholder-image.jpg" }];
 
   return (
     <div>
       <SharedHero
         title={project.title}
         description={project.description}
-        allProjectImages={allProjectImages}
+        allProjectImages={projectHeroImages}
         showScrollButton={false}
       />
 
@@ -91,7 +99,7 @@ export default function ProjectDetailPage() {
 
               {/* Project Gallery */}
               <ProjectGalleryRenderer
-                galleryImages={project.images}
+                galleryImages={projectGalleryImages}
                 title={t("gallery_title")}
               />
             </div>

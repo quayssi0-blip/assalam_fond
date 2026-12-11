@@ -1,9 +1,9 @@
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 export const getAllProjectImages = async (filters = {}) => {
-  let query = supabase.from("project_images").select("*");
+  let query = getSupabase().from("project_images").select("*");
 
   // Apply filters if provided
   if (filters.project_id) {
@@ -24,7 +24,7 @@ export const getAllProjectImages = async (filters = {}) => {
 };
 
 export const createProjectImage = async (imageData) => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("project_images")
     .insert([imageData])
     .select();
@@ -34,7 +34,7 @@ export const createProjectImage = async (imageData) => {
 };
 
 export const getProjectImageById = async (id) => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("project_images")
     .select("*")
     .eq("id", id)
@@ -46,7 +46,7 @@ export const getProjectImageById = async (id) => {
 };
 
 export const updateProjectImage = async (id, updateData) => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("project_images")
     .update(updateData)
     .eq("id", id)
@@ -70,7 +70,7 @@ export const deleteProjectImage = async (id) => {
   if (imageUrl) {
     try {
       // Extract file path from Supabase URL
-      // Format: https://[project].supabase.co/storage/v1/object/public/[bucket]/[path]
+      // Format: https://[project].getSupabase().co/storage/v1/object/public/[bucket]/[path]
       const urlParts = imageUrl.split("/storage/v1/object/public/");
       if (urlParts.length === 2) {
         const bucketAndPath = urlParts[1];
@@ -80,8 +80,8 @@ export const deleteProjectImage = async (id) => {
           const filePath = pathParts.slice(1).join("/");
 
           // Delete file from storage
-          const { error: storageError } = await supabase.storage
-            .from(bucketName)
+          const { error: storageError } = await getSupabase()
+            .storage.from(bucketName)
             .remove([filePath]);
 
           if (storageError) {
@@ -98,7 +98,10 @@ export const deleteProjectImage = async (id) => {
   }
 
   // Delete from database
-  const { error } = await supabase.from("project_images").delete().eq("id", id);
+  const { error } = await getSupabase()
+    .from("project_images")
+    .delete()
+    .eq("id", id);
 
   if (error) throw error;
 

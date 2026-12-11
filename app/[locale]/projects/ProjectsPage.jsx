@@ -23,6 +23,7 @@ import SharedHero from "@/components/Hero/SharedHero";
 import MarqueeText from "@/components/MarqueeText";
 import PartnerFlipCard from "@/components/PartnerFlipCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getSupabaseStoragePublicUrl } from "@/utils/mediaImages";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -160,7 +161,10 @@ export default function ProjectsPage() {
 
             <TabsContent value={activeTab} className="mt-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {(showAll ? filteredProjects : filteredProjects.slice(0, 6)).map((project, _index) => {
+                {(showAll
+                  ? filteredProjects
+                  : filteredProjects.slice(0, 6)
+                ).map((project, _index) => {
                   const _IconComponent = project.icon;
                   return (
                     <Link
@@ -168,15 +172,17 @@ export default function ProjectsPage() {
                       href={`/projects/${project.id}`}
                       className="project-card group bg-white border border-slate-100 rounded-[2rem] p-6 hover:shadow-2xl transition-all duration-500"
                     >
-                      {project.image && (
-                        <Image
-                          src={project.image}
-                          alt={project.title}
-                          width={400}
-                          height={128}
-                          className="w-full h-32 object-cover rounded-t-[2rem] mb-4"
-                        />
-                      )}
+                      <Image
+                        src={
+                          project.image ||
+                          project.images?.[0]?.image_url ||
+                          "/placeholder-image.jpg"
+                        }
+                        alt={project.title}
+                        width={400}
+                        height={128}
+                        className="w-full h-32 object-cover rounded-t-[2rem] mb-4"
+                      />
                       <MarqueeText
                         text={project.title}
                         className="text-xl font-bold mb-2 group-hover:text-blue-600 transition-colors"
@@ -195,6 +201,7 @@ export default function ProjectsPage() {
               {!showAll && filteredProjects.length > 6 && (
                 <div className="text-center mt-12">
                   <button
+                    type="button"
                     onClick={() => setShowAll(true)}
                     className="bg-blue-600 text-white px-8 py-3 rounded-full font-semibold hover:bg-blue-700 transition-colors duration-300"
                   >
@@ -248,7 +255,10 @@ export default function ProjectsPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center">
             {[
               {
-                img: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/markaz_himaya.png",
+                img: getSupabaseStoragePublicUrl(
+                  "assalam",
+                  "partners/markaz_himaya.png",
+                ),
                 names: {
                   fr: "Centre Himaya",
                   en: "Himaya Center",
@@ -256,7 +266,10 @@ export default function ProjectsPage() {
                 },
               },
               {
-                img: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/mobadara.jpeg",
+                img: getSupabaseStoragePublicUrl(
+                  "assalam",
+                  "partners/mobadara.jpeg",
+                ),
                 names: {
                   fr: "Initiative Nationale pour le Développement Humain",
                   en: "National Initiative for Human Development",
@@ -264,7 +277,10 @@ export default function ProjectsPage() {
                 },
               },
               {
-                img: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/niyabat_anfa.jpg",
+                img: getSupabaseStoragePublicUrl(
+                  "assalam",
+                  "partners/niyabat_anfa.jpg",
+                ),
                 names: {
                   fr: "Direction Provinciale du Ministère de l’Éducation Nationale – Casablanca-Anfa",
                   en: "Provincial Directorate of the Ministry of National Education – Casablanca-Anfa",
@@ -272,7 +288,10 @@ export default function ProjectsPage() {
                 },
               },
               {
-                img: "https://hpymvpexiunftdgeobiw.supabase.co/storage/v1/object/public/Assalam/ta3awon_lwatani.png",
+                img: getSupabaseStoragePublicUrl(
+                  "assalam",
+                  "partners/ta3awon_lwatani.png",
+                ),
                 names: {
                   fr: "Entraide Nationale",
                   en: "National Mutual Aid",

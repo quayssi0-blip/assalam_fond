@@ -5,7 +5,7 @@ import {
 } from "@/controllers/projectsController";
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 // Standardized error response format
 const errorResponse = (message, status = 400, details = null) => {
@@ -41,7 +41,7 @@ export async function GET(_request, { params }) {
       return errorResponse("Project ID is required", 400);
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await getSupabase()
       .from("projects")
       .select("*")
       .eq("id", id)
@@ -128,7 +128,10 @@ export async function DELETE(_request, { params }) {
       return errorResponse("Project ID is required", 400);
     }
 
-    const { error } = await supabase.from("projects").delete().eq("id", id);
+    const { error } = await getSupabase()
+      .from("projects")
+      .delete()
+      .eq("id", id);
 
     if (error) {
       console.error("Supabase error:", error);

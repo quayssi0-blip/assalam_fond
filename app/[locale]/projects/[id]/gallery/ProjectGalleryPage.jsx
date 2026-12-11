@@ -35,7 +35,7 @@ export default function ProjectGalleryPage() {
   const params = useParams();
   const { locale, id } = params;
   const t = useTranslations("Projects");
-  const { projects, allProjectImages } = useAppData();
+  const { projects } = useAppData();
   const project = projects.find((p) => p.id === id);
 
   if (!project) {
@@ -43,13 +43,21 @@ export default function ProjectGalleryPage() {
   }
 
   const IconComponent = iconMap[project.id] || BookOpen;
+  const projectHeroImages =
+    project.images?.length > 0
+      ? project.images
+      : [{ image_url: project.image || "/placeholder-image.jpg" }];
+  const projectGalleryImages =
+    project.images?.length > 0
+      ? project.images.filter((image) => image.status !== "deleted")
+      : [{ image_url: project.image || "/placeholder-image.jpg" }];
 
   return (
     <div>
       <SharedHero
         title={`${project.title} - ${t("gallery_title")}`}
         description={project.description}
-        allProjectImages={allProjectImages}
+        allProjectImages={projectHeroImages}
         showScrollButton={false}
       />
 
@@ -88,7 +96,7 @@ export default function ProjectGalleryPage() {
 
           {/* Gallery Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {project.images?.map((image, index) => {
+            {projectGalleryImages.map((image, index) => {
               const src = (image.url || image.image_url || image)
                 .toString()
                 .replace(/^"|"$/g, "");

@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 /**
  * @typedef {Object} ApiResponse
@@ -29,7 +29,7 @@ export async function getAuthHeaders() {
   try {
     const {
       data: { session },
-    } = await supabase.auth.getSession();
+    } = await getSupabase().auth.getSession();
     if (!session?.access_token) {
       throw new Error("No active session found");
     }

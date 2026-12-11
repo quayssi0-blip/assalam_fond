@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/utils/supabase/client";
 
-const anonClient = createClient();
-const adminClient = createAdminClient();
-
 const errorResponse = (message, status = 400, details = null) => {
   const response = {
     success: false,
@@ -37,7 +34,7 @@ export async function GET(request) {
       return errorResponse("project_id query param is required", 400);
     }
 
-    let query = anonClient
+    let query = createClient()
       .from("project_translations")
       .select("*")
       .eq("project_id", project_id);
@@ -78,6 +75,9 @@ export async function POST(request) {
       title,
       excerpt,
       people_helped,
+      location,
+      categories,
+      goals,
       content,
       slug,
       metadata,
@@ -99,8 +99,16 @@ export async function POST(request) {
       updated_at: new Date().toISOString(),
     };
 
+    if ("location" in body) payload.location = location || null;
+    if ("categories" in body) {
+      payload.categories = Array.isArray(categories) ? categories : [];
+    }
+    if ("goals" in body) {
+      payload.goals = Array.isArray(goals) ? goals : [];
+    }
+
     // Use admin client for writes
-    const { data, error } = await adminClient
+    const { data, error } = await createAdminClient()
       .from("project_translations")
       .upsert(payload, { onConflict: ["project_id", "lang"] })
       .select();

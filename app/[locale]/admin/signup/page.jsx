@@ -3,9 +3,6 @@
 import { Eye, EyeOff, Lock, Mail, Shield, User } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createClient } from "@/utils/supabase/client";
-
-const _supabase = createClient();
 
 export default function AdminSignupPage() {
   const searchParams = useSearchParams();

@@ -5,8 +5,6 @@ import {
 } from "@/controllers/blogPostsController";
 import { createAdminClient } from "@/utils/supabase/client";
 
-const supabase = createAdminClient();
-
 export async function GET(_request, { params }) {
   try {
     const { id } = await params;
@@ -25,7 +23,7 @@ export async function PUT(request, { params }) {
     const body = await request.json();
 
     // Validate that blog post exists
-    const { data: blogPost, error: blogError } = await supabase
+    const { data: blogPost, error: blogError } = await createAdminClient()
       .from("blog_posts")
       .select("id")
       .eq("id", id)

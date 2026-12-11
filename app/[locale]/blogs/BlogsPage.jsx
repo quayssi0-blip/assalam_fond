@@ -10,15 +10,16 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppData } from "@/components/AppDataContext";
 import SharedHero from "@/components/Hero/SharedHero.jsx";
-import MarqueeText from "@/components/MarqueeText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { resolveBlogImage } from "@/utils/mediaImages";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function BlogsPage() {
   const t = useTranslations("Blogs");
-  const { blogs, allProjectImages } = useAppData();
+  const { blogs, allProjectImages, loading, blogsError, refreshData } =
+    useAppData();
   const { locale } = useParams();
 
   // Memoize blog posts to prevent infinite re-renders
@@ -26,11 +27,11 @@ export default function BlogsPage() {
     console.log(`BlogsPage: Processing ${blogs.length} blog posts`);
     const processed = blogs.map((post, index) => ({
       ...post,
-      image: post.image || `/blog-${index + 1}.jpg`,
+      image: resolveBlogImage(post, allProjectImages, index),
     }));
     console.log(`BlogsPage: Processed ${processed.length} posts with images`);
     return processed;
-  }, [blogs]);
+  }, [blogs, allProjectImages]);
 
   const categories = useMemo(() => {
     const uniqueCategories = [
@@ -74,7 +75,6 @@ export default function BlogsPage() {
 
     // Reveal blog cards one by one
     gsap.from(".blog-card", {
-      opacity: 0,
       y: 60,
       stagger: 0.2,
       duration: 1,
@@ -93,17 +93,6 @@ export default function BlogsPage() {
       duration: 1,
       ease: "power2.out",
       delay: 0.5,
-    });
-
-    // Hover animations for blog cards
-    const cards = document.querySelectorAll(".blog-card");
-    cards.forEach((card) => {
-      card.addEventListener("mouseenter", () => {
-        gsap.to(card, { scale: 1.05, duration: 0.3, ease: "power2.out" });
-      });
-      card.addEventListener("mouseleave", () => {
-        gsap.to(card, { scale: 1, duration: 0.3, ease: "power2.out" });
-      });
     });
   }, [blogs]);
 
@@ -148,14 +137,12 @@ export default function BlogsPage() {
           setIsLoadingMore(true);
           // Add a small delay to simulate loading
           setTimeout(() => {
-            setVisiblePosts((prev) =>
-              Math.min(prev + 3, filteredPosts.length)
-            );
+            setVisiblePosts((prev) => Math.min(prev + 3, filteredPosts.length));
             setIsLoadingMore(false);
           }, 500);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     if (sentinelRef.current) {
@@ -169,9 +156,12 @@ export default function BlogsPage() {
   const _regularPosts = filteredPosts.slice(1);
 
   // Show loading state if posts are not loaded yet
-  if (blogPosts.length === 0) {
+  if (blogs.length === 0) {
     return (
-      <main className="bg-slate-50/50 min-h-screen">
+      <main
+        dir={locale === "ar" ? "rtl" : "ltr"}
+        className="bg-slate-50/50 min-h-screen"
+      >
         {/* Shared Hero */}
         <SharedHero
           title={t("hero.title")}
@@ -180,14 +170,26 @@ export default function BlogsPage() {
           showScrollButton={true}
         />
         <div className="container mx-auto px-6 py-20 text-center">
-          <p>Loading blog posts...</p>
+          {loading ? (
+            <p>Loading blog posts...</p>
+          ) : blogsError ? (
+            <div className="space-y-4">
+              <p>Unable to load blog posts. Please try again.</p>
+              <Button onClick={refreshData}>Retry</Button>
+            </div>
+          ) : (
+            <p>No blog posts are available yet.</p>
+          )}
         </div>
       </main>
     );
   }
 
   return (
-    <main className="bg-slate-50/50 min-h-screen">
+    <main
+      dir={locale === "ar" ? "rtl" : "ltr"}
+      className="bg-slate-50/50 min-h-screen"
+    >
       {/* Shared Hero */}
       <SharedHero
         title={t("hero.title")}
@@ -201,14 +203,14 @@ export default function BlogsPage() {
           {/* Main Content */}
           <div className="lg:col-span-8 space-y-12" id="blog-posts">
             {/* Blog Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="blog-grid grid grid-cols-1 auto-rows-fr gap-8 md:grid-cols-2">
               {filteredPosts.slice(0, visiblePosts).map((post, _index) => (
                 <article
                   key={post.id}
-                  className="blog-card group bg-white rounded-[2.5rem] overflow-hidden border border-slate-100 hover:shadow-2xl transition-all duration-500"
+                  className="blog-card group flex h-full min-w-0 flex-col overflow-hidden rounded-[2.5rem] border border-slate-100 bg-white transition-shadow duration-500 hover:shadow-2xl"
                 >
                   {/* Image Container */}
-                  <div className="relative h-56 overflow-hidden">
+                  <div className="relative h-56 shrink-0 overflow-hidden">
                     <Image
                       src={post.image}
                       alt={resolveLocalized(post.title)}
@@ -218,33 +220,32 @@ export default function BlogsPage() {
                         e.target.style.display = "none";
                       }}
                     />
-                    <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-[10px] font-bold text-blue-600 uppercase tracking-wider">
+                    <div className="absolute right-4 top-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-600 backdrop-blur-sm">
                       {post.category}
                     </div>
                   </div>
 
                   {/* Content */}
-                  <div className="p-8">
-                    <div className="flex items-center gap-4 text-[10px] text-slate-400 mb-4 uppercase tracking-wider">
-                      <span className="flex items-center gap-1">
-                        <Calendar size={12} />
+                  <div className="flex min-w-0 flex-1 flex-col p-6 sm:p-8">
+                    <div className="mb-4 flex min-h-4 flex-wrap items-center gap-x-4 gap-y-2 text-[10px] uppercase tracking-wider text-slate-400">
+                      <span className="flex min-w-0 items-center gap-1 break-words">
+                        <Calendar className="shrink-0" size={12} />
                         {post.date}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Clock size={12} />
+                      <span className="flex min-w-0 items-center gap-1 break-words">
+                        <Clock className="shrink-0" size={12} />
                         {post.readTime}
                       </span>
                     </div>
-                    <MarqueeText
-                      text={resolveLocalized(post.title)}
-                      className="text-xl font-bold mb-3 group-hover:text-blue-600 transition-colors"
-                    />
-                    <p className="text-slate-500 text-sm line-clamp-2 mb-6">
+                    <h2 className="mb-3 line-clamp-2 min-h-14 text-xl font-bold leading-7 transition-colors group-hover:text-blue-600">
+                      {resolveLocalized(post.title)}
+                    </h2>
+                    <p className="mb-6 line-clamp-2 min-h-10 text-sm text-slate-500">
                       {resolveLocalized(post.excerpt)}
                     </p>
                     <Link
                       href={`/blogs/${post.id}`}
-                      className="flex items-center gap-2 text-blue-600 font-black text-xs group-hover:gap-4 transition-all"
+                      className="mt-auto flex items-center gap-2 text-xs font-black text-blue-600 transition-all group-hover:gap-4"
                     >
                       {t("read_more")} <ArrowRight size={16} />
                     </Link>

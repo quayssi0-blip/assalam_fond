@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { Globe, Heart, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
 import { useAppData } from "@/components/AppDataContext.js";
@@ -100,6 +101,33 @@ export default function Home() {
       <CommitmentVisionSection />
 
       <ProjectsSection />
+
+      {allProjectImages.length > 0 && (
+        <section className="bg-white py-16">
+          <Container>
+            <h2 className="mb-10 text-center text-3xl font-black text-slate-900">
+              {t("gallery.title")}
+            </h2>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              {allProjectImages.slice(0, 4).map((image) => (
+                <div
+                  key={image.id || image.image_url}
+                  className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100"
+                >
+                  <Image
+                    src={image.image_url}
+                    alt={image.alt_text || t("gallery.title")}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
 
       <BlogsSection />
 

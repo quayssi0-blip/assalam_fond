@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import BlogContentBlocksEditor from "@/components/admin/blogs/BlogContentBlocksEditor";
 import MultiLanguageTabs from "@/components/admin/MultiLanguageTabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,6 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  blogBlocksToPlainText,
+  normalizeBlogContentBlocks,
+} from "@/utils/blogContent";
+
+const blogLanguages = ["fr", "en", "ar"];
 
 if (typeof window !== "undefined") {
   import("gsap");
@@ -40,6 +47,7 @@ export default function BlogForm({
       title: { fr: "", en: "", ar: "" },
       excerpt: { fr: "", en: "", ar: "" },
       content: { fr: "", en: "", ar: "" },
+      contentBlocks: { fr: [], en: [], ar: [] },
     };
   });
 
@@ -52,17 +60,30 @@ export default function BlogForm({
 
   // Update local form data when formData prop changes
   useEffect(() => {
-    console.log("BlogForm: formData prop changed:", formData);
-    console.log("BlogForm: category from formData:", formData?.category);
     if (formData && Object.keys(formData).length > 0) {
+      const contentBlocks = Object.fromEntries(
+        blogLanguages.map((language) => [
+          language,
+          normalizeBlogContentBlocks(
+            formData.contentBlocks?.[language],
+            formData.content?.[language] || "",
+          ),
+        ]),
+      );
+      const content = Object.fromEntries(
+        blogLanguages.map((language) => [
+          language,
+          formData.content?.[language] ||
+            blogBlocksToPlainText(contentBlocks[language]),
+        ]),
+      );
+
       setLocalFormData((prev) => ({
         ...prev,
         ...formData,
+        content,
+        contentBlocks,
       }));
-      console.log(
-        "BlogForm: localFormData updated with category:",
-        formData.category,
-      );
     }
   }, [formData]);
 
@@ -188,6 +209,27 @@ export default function BlogForm({
       setLocalValidationErrors((prev) => ({
         ...prev,
         [field]: { ...prev[field], [language]: null },
+      }));
+    }
+  };
+
+  const handleContentBlocksChange = (language, blocks) => {
+    setLocalFormData((prev) => ({
+      ...prev,
+      content: {
+        ...prev.content,
+        [language]: blogBlocksToPlainText(blocks),
+      },
+      contentBlocks: {
+        ...prev.contentBlocks,
+        [language]: blocks,
+      },
+    }));
+
+    if (localValidationErrors.content?.[language]) {
+      setLocalValidationErrors((prev) => ({
+        ...prev,
+        content: { ...prev.content, [language]: null },
       }));
     }
   };
@@ -418,40 +460,20 @@ export default function BlogForm({
                     </div>
 
                     <div>
-                      <label
-                        htmlFor={`blog-content-${language}`}
-                        className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1"
-                      >
+                      <p className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         {language === "fr"
-                          ? "Contenu"
+                          ? "Contenu de l’article"
                           : language === "en"
-                            ? "Content"
-                            : "المحتوى"}
-                      </label>
-                      <textarea
-                        id={`blog-content-${language}`}
-                        className={`w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white ${
-                          localValidationErrors.content?.[language]
-                            ? "border-red-500"
-                            : ""
-                        }`}
-                        rows={12}
-                        value={localFormData.content[language] || ""}
-                        onChange={(e) =>
-                          handleMultilingualChange(
-                            "content",
-                            language,
-                            e.target.value,
-                          )
+                            ? "Article content"
+                            : "محتوى المقال"}
+                      </p>
+                      <BlogContentBlocksEditor
+                        blocks={localFormData.contentBlocks[language] || []}
+                        onChange={(blocks) =>
+                          handleContentBlocksChange(language, blocks)
                         }
-                        placeholder={
-                          language === "fr"
-                            ? "Écrivez le contenu de votre article de blog en français..."
-                            : language === "en"
-                              ? "Write your blog post content in English..."
-                              : "اكتب محتوى مقالتك بالعربية..."
-                        }
-                        dir={context.isRTL ? "rtl" : "ltr"}
+                        language={language}
+                        isRTL={context.isRTL}
                       />
                       {localValidationErrors.content?.[language] && (
                         <p className="text-red-500 text-xs mt-1">

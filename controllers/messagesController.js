@@ -1,9 +1,9 @@
 import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
+const getSupabase = () => createClient();
 
 export const getAllMessages = async () => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("messages")
     .select("*")
     .order("created_at", { ascending: false });
@@ -25,14 +25,16 @@ export const getAllMessages = async () => {
 };
 
 export const createMessage = async (messageData) => {
-  const { data, error } = await supabase.from("messages").insert([messageData]);
+  const { data, error } = await getSupabase()
+    .from("messages")
+    .insert([messageData]);
 
   if (error) throw error;
   return { message: "Message sent successfully" };
 };
 
 export const updateMessage = async (id, updateData) => {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("messages")
     .update(updateData)
     .eq("id", id)
@@ -43,7 +45,7 @@ export const updateMessage = async (id, updateData) => {
 };
 
 export const deleteMessage = async (id) => {
-  const { error } = await supabase.from("messages").delete().eq("id", id);
+  const { error } = await getSupabase().from("messages").delete().eq("id", id);
 
   if (error) throw error;
 };

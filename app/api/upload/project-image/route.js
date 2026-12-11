@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { generateUniqueFilename } from "@/utils/imageUtils";
+import { PROJECT_IMAGES_BUCKET } from "@/utils/mediaImages";
 import { createAdminClient } from "@/utils/supabase/client";
 
 export async function POST(request) {
   try {
     const formData = await request.formData();
     const file = formData.get("file");
-    const bucket = formData.get("bucket") || "projects";
+    const bucket = formData.get("bucket") || PROJECT_IMAGES_BUCKET;
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
@@ -71,7 +72,9 @@ export async function POST(request) {
     // Generate unique filename
     const fileName = generateUniqueFilename(
       file.name,
-      bucket === "projects" ? "project" : "blog",
+      bucket === PROJECT_IMAGES_BUCKET || bucket === "projects"
+        ? "project"
+        : "blog",
     );
     const filePath = `${bucket}/${fileName}`;
 
